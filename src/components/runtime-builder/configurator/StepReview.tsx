@@ -150,7 +150,7 @@ export function StepReview() {
           <div>
             <h3 className="font-display text-base font-semibold">Hosted Docker image pilot</h3>
             <p className="mt-1 text-sm text-muted-foreground">
-              Review your packages and features in Elsa Control, then build an image on the Essentials baseline.
+              Build an Elsa 4 image on Essentials. In Elsa Control, you can adjust your selection to use the package versions approved for this pilot.
             </p>
           </div>
           {plan.isSuccess && errors.length === 0 && profileFits ? (
