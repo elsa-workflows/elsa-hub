@@ -13,6 +13,10 @@ Guidance for AI coding agents working in this repository.
 - Workspace file locations and ownership are immutable; summarizers must validate workspace paths and download with the caller's Storage permissions to prevent privileged cross-workspace reads.
 - Paid builder generation requires a server-validated, non-anonymous caller; catalog browsing and planning remain public to preserve the exploratory workflow.
 
+## Elsa 4 presentation
+
+- Share Elsa 4 briefing data between the React page and prerender output so preview scope and external architecture references stay aligned.
+
 ## PR reviewers
 
 - Before opening a PR, read `.github/reviewers.md` and request exactly one live advisory reviewer from the list once the PR is open. If it declines or skips, request another live one.

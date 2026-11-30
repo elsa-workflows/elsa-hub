@@ -1,5 +1,10 @@
 # Pricing visibility
 
+# Elsa 4 briefing
+
+- [x] Add the verified architecture overview, execution models, and prominent Foundation field guide link.
+- [x] Keep the page and prerendered overview aligned; verify desktop/mobile and save without publishing.
+
 - [x] Move bundles and Retained Advisory below the provider introduction, with a pricing anchor.
 - [x] Add provider pricing cues and update Elsa+ overview, navigation, and footer.
 - [x] Verify public navigation and pricing across desktop and mobile; save without publishing.
