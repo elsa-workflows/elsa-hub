@@ -9,3 +9,12 @@
 - [x] Add a copyable Community quickstart with image and command-format selection.
 - [x] Lead the Runtime page with evaluation, then image details and subscription information.
 - [x] Verify quickstart controls on desktop and mobile; save without publishing (container execution unavailable in this sandbox).
+
+# Selected security fixes
+
+- [x] Bind work notifications to recorded work and verified recipients.
+- [x] Lock workspace file references and authorize storage reads in both summarizers.
+- [x] Block anonymous paid Runtime Builder generation using server-validated sign-in.
+- [ ] Finalize download eligibility after the user's choice: all signed-in users, Runtime subscribers, or explicitly approved users.
+- [x] Test notification/file fixes and unauthorized live requests; signed-in live verification is unavailable for this external Supabase project.
+- [x] Save changes and update the two completed findings without publishing the website; leave the bundle finding active pending the eligibility choice.

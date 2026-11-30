@@ -7,6 +7,12 @@ Guidance for AI coding agents working in this repository.
 - Keep directory pricing summaries provider-scoped and optional, and link them to the provider's pricing anchor so one vendor's rates are never implied for the whole marketplace.
 - Keep Runtime first-run examples in a separate presentation data module using catalog image references; local evaluation must not change production catalog or builder configuration.
 
+## Security boundaries
+
+- Work alerts must derive recipients and content from caller-created work logs and verified provider-customer relationships, not request-supplied organization IDs or text.
+- Workspace file locations and ownership are immutable; summarizers must validate workspace paths and download with the caller's Storage permissions to prevent privileged cross-workspace reads.
+- Paid builder generation requires a server-validated, non-anonymous caller; catalog browsing and planning remain public to preserve the exploratory workflow.
+
 ## PR reviewers
 
 - Before opening a PR, read `.github/reviewers.md` and request exactly one live advisory reviewer from the list once the PR is open. If it declines or skips, request another live one.

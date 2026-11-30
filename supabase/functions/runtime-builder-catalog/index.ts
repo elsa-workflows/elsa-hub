@@ -9,20 +9,9 @@
 //   plan      POST /api/builder/plan                     (anonymous upstream)
 //   bundle    POST /api/builder/bundle                   (requires X-Api-Key)
 //   health    GET  /health
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    [
-      "authorization",
-      "x-client-info",
-      "apikey",
-      "content-type",
-      "x-supabase-client-platform",
-      "x-supabase-api-version",
-    ].join(", "),
-  "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
-};
+import { createClient } from "npm:@supabase/supabase-js@2.93.1";
+import { corsHeaders } from "npm:@supabase/supabase-js@2.119.2/cors";
+import { authenticateBundleCaller } from "./bundle-auth.ts";
 
 const DEFAULT_BASE_URL = "https://api-m5uymkuaf222o.azurewebsites.net";
 const TIMEOUT_MS = 60_000;
@@ -177,6 +166,21 @@ Deno.serve(async (req) => {
     }
 
     if (action === "bundle") {
+      if (req.method !== "POST") return jsonResponse(405, { error: "Bundle generation requires POST." });
+      const supabaseUrl = Deno.env.get("SUPABASE_URL");
+      const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+      if (!supabaseUrl || !anonKey) return jsonResponse(503, { error: "Bundle authentication is unavailable." });
+      const authClient = createClient(supabaseUrl, anonKey);
+      let caller;
+      try {
+        caller = await authenticateBundleCaller(req, async (token) => {
+          const { data, error } = await authClient.auth.getUser(token);
+          return error ? null : data.user;
+        });
+      } catch {
+        return jsonResponse(503, { error: "Could not verify bundle access." });
+      }
+      if (!caller) return jsonResponse(401, { error: "Sign in to generate a deployment bundle." });
       if (!apiKey) {
         return jsonResponse(500, { error: "ELSA_PACKAGE_CATALOG_API_KEY is not configured." });
       }

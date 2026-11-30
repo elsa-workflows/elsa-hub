@@ -4,6 +4,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { FunctionsHttpError } from "@supabase/supabase-js";
 
 /* ------------------------------------------------------------------ types */
 
@@ -194,7 +195,13 @@ async function invoke<T>(action: string, body?: unknown): Promise<T> {
   const { data, error } = await supabase.functions.invoke("runtime-builder-catalog", {
     body: { action, body },
   });
-  if (error) throw new Error(error.message ?? "Builder API proxy error");
+  if (error) {
+    if (error instanceof FunctionsHttpError) {
+      const details = await error.context.json().catch(() => null);
+      if (typeof details?.error === "string") throw new Error(details.error);
+    }
+    throw new Error(error.message ?? "Builder API proxy error");
+  }
   const record = (data ?? {}) as Record<string, unknown>;
   if (typeof record.error === "string") throw new Error(record.error);
   return data as T;
