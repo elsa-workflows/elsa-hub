@@ -1,5 +1,12 @@
 # Pricing visibility
 
+# Organization renaming
+
+- [x] Prepare and locally verify the guarded organization name correction without applying it to the connected database.
+- [x] Add owner/admin renaming with shared creation validation and refreshed organization names.
+- [x] Verify permissions, persistence, switcher refresh, and related-record preservation; save without publishing.
+- [ ] Apply the staged correction, publish, and verify live — awaiting the separately authorized deployment step.
+
 # Elsa 4 briefing
 
 - [x] Add the verified architecture overview, execution models, and prominent Foundation field guide link.

@@ -1,6 +1,7 @@
-import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { normalizeOrganizationName } from "@/lib/organizationName";
 
 interface Organization {
   id: string;
@@ -14,19 +15,11 @@ interface Organization {
 export function useOrganizations() {
   const { user } = useAuth();
   const userId = user?.id;
-  const [organizations, setOrganizations] = useState<Organization[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<Error | null>(null);
-
-  const fetchOrganizations = async () => {
-    if (!userId) {
-      setOrganizations([]);
-      setLoading(false);
-      return;
-    }
-
-    try {
-      setLoading(true);
+  const query = useQuery({
+    queryKey: ["organizations", userId],
+    enabled: !!userId,
+    queryFn: async (): Promise<Organization[]> => {
+      if (!userId) return [];
       const { data, error } = await supabase
         .from("organization_members")
         .select(`
@@ -52,40 +45,30 @@ export function useOrganizations() {
         created_at: item.organization.created_at,
       })) || [];
 
-      setOrganizations(orgs);
-    } catch (err) {
-      setError(err as Error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    setOrganizations([]);
-    setError(null);
-    fetchOrganizations();
-  }, [userId]);
+      return orgs;
+    },
+  });
 
   const createOrganization = async (name: string, slug: string) => {
     if (!user) throw new Error("Not authenticated");
 
     const { data, error } = await supabase
       .from("organizations")
-      .insert({ name, slug })
+      .insert({ name: normalizeOrganizationName(name), slug })
       .select()
       .single();
 
     if (error) throw error;
 
-    await fetchOrganizations();
+    await query.refetch();
     return data;
   };
 
   return {
-    organizations,
-    loading,
-    error,
-    refetch: fetchOrganizations,
+    organizations: userId ? query.data ?? [] : [],
+    loading: query.isLoading,
+    error: query.error,
+    refetch: query.refetch,
     createOrganization,
   };
 }

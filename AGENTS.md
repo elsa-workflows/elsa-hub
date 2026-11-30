@@ -9,6 +9,9 @@ Guidance for AI coding agents working in this repository.
 
 ## Security boundaries
 
+- Organization renaming uses UUID-scoped updates under the existing owner/admin RLS policy and shared creation validation; organization lists use a user-scoped query cache so settings and switchers refresh together.
+- Stage unapproved data corrections outside `supabase/migrations` and verify against isolated fixtures; apply through the database workflow only in the separately authorized live-data step.
+
 - Work alerts must derive recipients and content from caller-created work logs and verified provider-customer relationships, not request-supplied organization IDs or text.
 - Workspace file locations and ownership are immutable; summarizers must validate workspace paths and download with the caller's Storage permissions to prevent privileged cross-workspace reads.
 - Paid builder generation requires a server-validated, non-anonymous caller; catalog browsing and planning remain public to preserve the exploratory workflow.
