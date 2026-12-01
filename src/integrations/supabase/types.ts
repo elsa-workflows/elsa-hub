@@ -2798,6 +2798,10 @@ export type Database = {
         Returns: string
       }
       admin_delete_user: { Args: { p_user_id: string }; Returns: Json }
+      admin_rename_organization: {
+        Args: { p_name: string; p_org_id: string }
+        Returns: string
+      }
       assign_academy_seat: {
         Args: { p_entitlement_id: string; p_user_id: string }
         Returns: string

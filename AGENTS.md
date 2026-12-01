@@ -10,6 +10,7 @@ Guidance for AI coding agents working in this repository.
 ## Security boundaries
 
 - Organization renaming uses UUID-scoped updates under the existing owner/admin RLS policy and shared creation validation; organization lists use a user-scoped query cache so settings and switchers refresh together.
+- Platform-admin organization renames go through the `admin_rename_organization` RPC (checks `is_platform_admin`, audits the change) rather than widening the organizations UPDATE policy.
 - Stage unapproved data corrections outside `supabase/migrations` and verify against isolated fixtures; apply through the database workflow only in the separately authorized live-data step.
 
 - Work alerts must derive recipients and content from caller-created work logs and verified provider-customer relationships, not request-supplied organization IDs or text.
