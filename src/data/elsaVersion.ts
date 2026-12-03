@@ -18,10 +18,10 @@
  * Elsa.Templates ships on its own cadence. Do not assume it matches
  * ELSA_VERSION; see ELSA_TEMPLATES_VERSION and ELSA_TEMPLATES_ELSA_VERSION.
  */
-export const ELSA_VERSION = "3.10.2";
+export const ELSA_VERSION = "3.10.3";
 
 /** Publication date of the pinned Elsa release (UTC calendar day from GitHub). */
-export const ELSA_RELEASE_DATE = "2026-11-18";
+export const ELSA_RELEASE_DATE = "2026-11-26";
 
 /**
  * Official release notes for the pinned release line.
@@ -42,7 +42,7 @@ export const ELSA_RELEASE_LINKS = {
  * Extensions ship as one aligned train). The guides pin this version,
  * so this matches ELSA_VERSION.
  *
- * Source: https://github.com/elsa-workflows/elsa-core/releases/tag/3.10.2
+ * Source: https://github.com/elsa-workflows/elsa-core/releases/tag/3.10.3
  */
 export const ELSA_LATEST_STABLE_VERSION = ELSA_VERSION;
 
@@ -57,7 +57,7 @@ export const ELSA_LATEST_STABLE_RELEASE_LINKS = ELSA_RELEASE_LINKS;
  *
  * docs.elsaworkflows.io/getting-started/upgrading-to-3.10 is still a 404
  * (elsa-core#9290). Until that guide exists, ELSA_UPGRADE_GUIDE_URL points
- * at the 3.10.2 release notes (the current pin, including its extra
+ * at the 3.10.3 release notes (the current pin, including its extra
  * upgrade notes). ELSA_3_10_UPGRADE_NOTES_URL points at 3.10.1, the first
  * 3.10 release, which holds the full 3.10 upgrade notes under
  * "Upgrade notes and breaking changes". Switch both links to the real
@@ -128,7 +128,7 @@ export const LAST_VERIFIED_ELSA_VERSION = "3.9.0";
  * ISO date on which the package versions and registration APIs were checked
  * against the tagged sources and NuGet.org.
  */
-export const PACKAGES_CHECKED_ON = "2026-11-18";
+export const PACKAGES_CHECKED_ON = "2026-12-03";
 
 /** Convenience helper for `dotnet add package` snippets. */
 export const pkg = (name: string) =>
