@@ -25,6 +25,7 @@ export const RADAR_PUBLIC_COPY = {
 } as const;
 
 export type RadarLocationRow = {
+  has_submission?: boolean;
   id: string;
   latitude: number | string;
   longitude: number | string;
@@ -78,9 +79,9 @@ function normalizePlace(city: string | null | undefined, country: string): strin
 
 function hasSubmissionMetadata(row: Pick<
   RadarLocationRow,
-  "submitted_at" | "submitted_by" | "submitted_contact_email"
+  "submitted_at" | "submitted_by" | "submitted_contact_email" | "has_submission"
 >): boolean {
-  return Boolean(row.submitted_at || row.submitted_by || row.submitted_contact_email);
+  return Boolean(row.has_submission || row.submitted_at || row.submitted_by || row.submitted_contact_email);
 }
 
 /** City fields must be a locality, never a street or house number. */
@@ -112,6 +113,7 @@ export function isSeedSampleRadarRow(
     | "submitted_at"
     | "submitted_by"
     | "submitted_contact_email"
+    | "has_submission"
   >,
 ): boolean {
   if (SAMPLE_LOCATION_IDS.has(row.id)) return true;

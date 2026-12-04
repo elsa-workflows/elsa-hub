@@ -1,5 +1,12 @@
 # Pricing visibility
 
+# Community Radar adoption programme
+
+- [x] Extend Radar with organization-managed private stories, separate opt-ins, editing and withdrawal.
+- [x] Add safe reviewed public profiles, filters, and maintainer-mediated reference requests to existing Radar moderation.
+- [x] Stage database setup without applying it to production; verify privacy/permissions and preview flows in isolation.
+- [ ] Enable persistent connected-preview submissions: requires separately authorized database setup or a dedicated preview database (shared production database was intentionally not modified).
+
 # Organization renaming
 
 - [x] Prepare and locally verify the guarded organization name correction without applying it to the connected database.
