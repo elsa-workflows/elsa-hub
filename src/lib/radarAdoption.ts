@@ -23,11 +23,11 @@ export type PublicStory = Pick<StoryInput, "industry" | "use_case" | "elsa_versi
 export type ReferenceRequest = { id: string; industry: string; deployment_model: keyof typeof DEPLOYMENT_MODELS; production_status: keyof typeof PRODUCTION_STATUSES; message: string; status: string; created_at: string };
 export type ModeratorContact = { story_id: string; organization_name: string; contact_email: string; reference_calls: boolean; case_studies: boolean };
 
-// Staged schema: use a narrow RPC adapter until Supabase regenerates its types on deployment.
+// Narrow RPC adapter for Radar adoption functions.
 type RpcClient = { rpc: (name: string, params?: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message: string; code?: string } | null }> };
 export async function radarRpc<T>(name: string, params?: Record<string, unknown>): Promise<T> {
   const { data, error } = await (supabase as unknown as RpcClient).rpc(name, params);
-  if (error) throw new Error(error.code === "PGRST202" || error.code === "42P01" ? "Story sharing is awaiting setup. Please try again after the preview is enabled." : error.message);
+  if (error) throw new Error(error.code === "PGRST202" || error.code === "42P01" ? "Story sharing is temporarily unavailable. Please try again shortly." : error.message);
   return data as T;
 }
 export function emptyStory(organization_id = ""): StoryInput { return { ...storySchema.parse({ organization_id: "00000000-0000-4000-8000-000000000000" }), organization_id }; }

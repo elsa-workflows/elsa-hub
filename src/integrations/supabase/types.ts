@@ -1620,6 +1620,87 @@ export type Database = {
           },
         ]
       }
+      radar_adoption_stories: {
+        Row: {
+          consent_aggregate: boolean
+          consent_case_study: boolean
+          consent_public: boolean
+          consent_reference: boolean
+          created_at: string
+          deployment_model: string
+          duration: string
+          elsa_version: string
+          id: string
+          industry: string
+          organization_id: string
+          production_status: string
+          public_organization_name: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          scale: string
+          status: string
+          story: string
+          submitted_by: string
+          updated_at: string
+          use_case: string
+        }
+        ComputedFields: never
+        Insert: {
+          consent_aggregate?: boolean
+          consent_case_study?: boolean
+          consent_public?: boolean
+          consent_reference?: boolean
+          created_at?: string
+          deployment_model?: string
+          duration?: string
+          elsa_version?: string
+          id?: string
+          industry?: string
+          organization_id: string
+          production_status?: string
+          public_organization_name?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          scale?: string
+          status?: string
+          story?: string
+          submitted_by: string
+          updated_at?: string
+          use_case?: string
+        }
+        Update: {
+          consent_aggregate?: boolean
+          consent_case_study?: boolean
+          consent_public?: boolean
+          consent_reference?: boolean
+          created_at?: string
+          deployment_model?: string
+          duration?: string
+          elsa_version?: string
+          id?: string
+          industry?: string
+          organization_id?: string
+          production_status?: string
+          public_organization_name?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          scale?: string
+          status?: string
+          story?: string
+          submitted_by?: string
+          updated_at?: string
+          use_case?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "radar_adoption_stories_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       radar_locations: {
         Row: {
           anonymous: boolean
@@ -1708,6 +1789,40 @@ export type Database = {
           verified_at?: string | null
           website_url?: string | null
           weight?: number
+        }
+        Relationships: []
+      }
+      radar_reference_requests: {
+        Row: {
+          created_at: string
+          deployment_model: string
+          id: string
+          industry: string
+          message: string
+          production_status: string
+          requester_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          deployment_model?: string
+          id?: string
+          industry?: string
+          message: string
+          production_status?: string
+          requester_id: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          deployment_model?: string
+          id?: string
+          industry?: string
+          message?: string
+          production_status?: string
+          requester_id?: string
+          status?: string
         }
         Relationships: []
       }
@@ -3015,6 +3130,10 @@ export type Database = {
         Returns: boolean
       }
       is_org_admin: { Args: { p_org_id: string }; Returns: boolean }
+      is_org_admin_for_radar_contact: {
+        Args: { p_org: string; p_user: string }
+        Returns: boolean
+      }
       is_org_member: { Args: { p_org_id: string }; Returns: boolean }
       is_platform_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_provider_admin: { Args: { p_provider_id: string }; Returns: boolean }
@@ -3047,6 +3166,82 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      radar_admin_story_names: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          organization_id: string
+          organization_name: string
+        }[]
+      }
+      radar_aggregate_count: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      radar_close_reference: {
+        Args: { p_id: string; p_status: string }
+        Returns: undefined
+      }
+      radar_moderator_contacts: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          case_studies: boolean
+          contact_email: string
+          organization_name: string
+          reference_calls: boolean
+          story_id: string
+        }[]
+      }
+      radar_public_locations: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          anonymous: boolean
+          city: string
+          company_logo_url: string
+          company_name: string
+          country: string
+          description: string
+          has_submission: boolean
+          id: string
+          industry: string
+          latitude: number
+          longitude: number
+          region: Database["public"]["Enums"]["radar_region"]
+          sort_order: number
+          status: string
+          using_since: number
+          website_url: string
+          weight: number
+        }[]
+      }
+      radar_public_stories: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          deployment_model: string
+          duration: string
+          elsa_version: string
+          id: string
+          industry: string
+          organization_name: string
+          production_status: string
+          scale: string
+          story: string
+          use_case: string
+        }[]
+      }
+      radar_request_reference: { Args: { p: Json }; Returns: string }
+      radar_requester_contact: { Args: { p_id: string }; Returns: string }
+      radar_review_story: {
+        Args: { p_id: string; p_status: string }
+        Returns: undefined
+      }
+      radar_save_story: { Args: { p: Json }; Returns: string }
+      radar_trim: { Args: { p: string }; Returns: string }
+      radar_validate_input: {
+        Args: { is_request?: boolean; p: Json }
+        Returns: undefined
+      }
+      radar_withdraw_reference: { Args: { p_id: string }; Returns: undefined }
+      radar_withdraw_story: { Args: { p_id: string }; Returns: undefined }
       record_blog_view: {
         Args: { p_slug: string; p_visitor_id: string }
         Returns: number

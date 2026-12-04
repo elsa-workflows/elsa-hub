@@ -7,7 +7,7 @@ export const RADAR_ADOPTION_KEY = ["radar-adoption"] as const;
 type Tables = { from: (name: string) => { select: (columns: string) => { order: (column: string, options: { ascending: boolean }) => PromiseLike<{ data: unknown; error: { message: string; code?: string } | null }> } } };
 export async function radarPrivateRows<T>(table: string): Promise<T[]> {
   const { data, error } = await (supabase as unknown as Tables).from(table).select("*").order("created_at", { ascending: false });
-  if (error) throw new Error(error.code === "PGRST205" || error.code === "42P01" ? "Story sharing is awaiting setup. Please try again after the preview is enabled." : error.message);
+  if (error) throw new Error(error.code === "PGRST205" || error.code === "42P01" ? "Story sharing is temporarily unavailable. Please try again shortly." : error.message);
   return data as T[];
 }
 export function useRadarPublicStories() {

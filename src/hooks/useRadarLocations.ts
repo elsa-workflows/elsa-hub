@@ -20,8 +20,8 @@ export function useRadarLocations() {
       try {
         return toPublicRadarLocations(await radarRpc<RadarLocationRow[]>("radar_public_locations"));
       } catch (error) {
-        // Preserve the existing map before staged setup; never fetch contacts/tokens.
-        if (!(error instanceof Error) || !error.message.includes("awaiting setup")) throw error;
+        // Preserve the existing map if the RPC is unavailable; never fetch contacts/tokens.
+        if (!(error instanceof Error) || !error.message.includes("temporarily unavailable")) throw error;
       }
       const { data, error } = await supabase
         .from("radar_locations")

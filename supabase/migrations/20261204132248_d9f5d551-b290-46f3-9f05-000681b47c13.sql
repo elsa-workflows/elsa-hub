@@ -1,4 +1,3 @@
--- STAGED ONLY: apply through the authorized migration workflow, never automatically.
 CREATE TABLE public.radar_adoption_stories (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   organization_id uuid NOT NULL UNIQUE REFERENCES public.organizations(id) ON DELETE CASCADE,
@@ -140,7 +139,7 @@ BEGIN
   UPDATE public.radar_reference_requests SET status='withdrawn' WHERE id=p_id AND requester_id=auth.uid() AND auth.uid() IS NOT NULL;
   IF NOT FOUND THEN RAISE EXCEPTION 'Request unavailable' USING ERRCODE='42501'; END IF;
 END $$;
--- This projection is only for moderators, never requesters or public visitors.
+
 CREATE FUNCTION public.is_org_admin_for_radar_contact(p_org uuid,p_user uuid) RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
   SELECT EXISTS (SELECT 1 FROM public.organization_members WHERE organization_id=p_org AND user_id=p_user AND role IN ('owner','admin'));
@@ -173,7 +172,6 @@ BEGIN
   RETURN QUERY SELECT o.id,o.name FROM public.organizations o JOIN public.radar_adoption_stories s ON s.organization_id=o.id;
 END $$;
 
--- Protect legacy verification tokens and contacts as well as the new submissions.
 DROP POLICY IF EXISTS "Public can view approved radar locations" ON public.radar_locations;
 REVOKE SELECT ON public.radar_locations FROM anon;
 CREATE FUNCTION public.radar_public_locations() RETURNS TABLE(id uuid, latitude numeric, longitude numeric, city text, country text, region public.radar_region, anonymous boolean, weight numeric, company_name text, company_logo_url text, website_url text, industry text, description text, using_since integer, sort_order integer, status text, has_submission boolean)

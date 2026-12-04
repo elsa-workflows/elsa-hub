@@ -5,7 +5,7 @@
 - [x] Extend Radar with organization-managed private stories, separate opt-ins, editing and withdrawal.
 - [x] Add safe reviewed public profiles, filters, and maintainer-mediated reference requests to existing Radar moderation.
 - [x] Stage database setup without applying it to production; verify privacy/permissions and preview flows in isolation.
-- [ ] Enable persistent connected-preview submissions: requires separately authorized database setup or a dedicated preview database (shared production database was intentionally not modified).
+- [x] Apply authorized migration, add public launch copy and dismissible site invitation, verify live backend, and publish.
 
 # Organization renaming
 

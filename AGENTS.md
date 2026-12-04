@@ -9,7 +9,7 @@ Guidance for AI coding agents working in this repository.
 
 ## Security boundaries
 
-- Radar adoption stories reuse organizations and owner/admin management; private base tables expose only consented, reviewed public RPC projections, and maintainer-only contact access must recheck current consent. Stage preview schema outside migrations because the connected database serves production.
+- Radar adoption stories reuse organizations and owner/admin management; private base tables expose only consented, reviewed public RPC projections, and maintainer-only contact access must recheck current consent.
 
 - Organization renaming uses UUID-scoped updates under the existing owner/admin RLS policy and shared creation validation; organization lists use a user-scoped query cache so settings and switchers refresh together.
 - Platform-admin organization renames go through the `admin_rename_organization` RPC (checks `is_platform_admin`, audits the change) rather than widening the organizations UPDATE policy.
