@@ -14,7 +14,7 @@
  * Community GHCR publishes only `latest` and this tag. Paid ACR also
  * publishes `sha-<commit>` and `<tag>-build.N`.
  */
-export const RUNTIME_IMAGE_TAG = "3.9.0";
+export const RUNTIME_IMAGE_TAG = "3.10.3";
 
 /** major.minor of RUNTIME_IMAGE_TAG — do not set this separately. */
 export function runtimeImageLineFromTag(tag: string): string {
