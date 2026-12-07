@@ -45,7 +45,7 @@ export const ELSA4_PUBLICATION_DESCRIPTION =
   "Design owns drafts, versions, validation, and layouts. Publishing produces an executable artifact; Runtime executes that artifact without loading its authoring history. A running execution stays pinned to its published artifact, while recorded diagnostics remain separate from continuation state.";
 export const ELSA4_FOUNDATION_SOURCE_URL = "https://github.com/elsa-workflows/elsa-foundation";
 export const ELSA4_STUDIO_SOURCE_URL =
-  "https://github.com/elsa-workflows/elsa-foundation/blob/main/Studio/README.md";
+  "https://github.com/elsa-workflows/elsa-foundation/blob/main/studio/README.md";
 
 export const ELSA4_PREVIEW_SECTIONS = [
   {
