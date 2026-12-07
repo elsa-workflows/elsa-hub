@@ -197,8 +197,8 @@ export const DEFAULT_PACKAGE_SOURCES: PackageSource[] = [
   },
   {
     id: "elsa-myget",
-    name: "Elsa OSS (myget)",
-    url: "https://www.myget.org/F/elsa-3/api/v3/index.json",
+    name: "Elsa 3 preview builds (feedz.io)",
+    url: "https://f.feedz.io/elsa-workflows/elsa-3/nuget/index.json",
     protocol: "nuget-v3",
     authMode: "none",
     enabled: false,
