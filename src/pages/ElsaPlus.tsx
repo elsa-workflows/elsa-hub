@@ -68,7 +68,7 @@ const runtimeAndOperations = [
 
 const learningAndEnablement = [
   {
-    title: "Training & Academy",
+    title: "Elsa Academy",
     description:
       "Self-paced Elsa 3 training for .NET teams: the Solo Bundle or a Team pack (5 or 10 seats). 25+ seats and private team workshops on request.",
     icon: GraduationCap,

@@ -535,7 +535,7 @@ export function TrainingInterestDialog({
                 </p>
               ) : (
                 <p className="text-xs text-muted-foreground text-center">
-                  We’ll only email you about Elsa+ Training dates and quotes.
+                  We'll only email you about Elsa Academy dates and quotes.
                 </p>
               )}
               <DialogFooter className="sm:justify-end">

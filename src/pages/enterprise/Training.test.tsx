@@ -162,7 +162,7 @@ describe("Training page", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Host Elsa 3.9.0 in an ASP.NET Core app with SQLite persistence, the Workflows API, and HTTP workflows.",
+        "Host Elsa 3.10.3 in an ASP.NET Core app with SQLite persistence, the Workflows API, and HTTP workflows.",
       ),
     ).toBeInTheDocument();
     expect(
@@ -237,7 +237,7 @@ describe("Training page", () => {
     expect(
       screen.getByText("Solo prices include VAT. Team packs and private workshops exclude VAT."),
     ).toBeInTheDocument();
-    expect(screen.getByText(/incl\. VAT · elsa 3\.9\.0/i)).toBeInTheDocument();
+    expect(screen.getByText(/incl\. VAT · elsa 3\.10\.3/i)).toBeInTheDocument();
     expect(screen.queryByText(/€29/)).not.toBeInTheDocument();
     expect(screen.queryByText(/at launch/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/30 nov/i)).not.toBeInTheDocument();
