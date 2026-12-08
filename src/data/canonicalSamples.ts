@@ -29,11 +29,23 @@ export const PAID_REGISTRY = "valenceruntimeimages.azurecr.io";
 
 export const PAID_REGISTRY_LOGIN_COMMAND = `docker login ${PAID_REGISTRY}`;
 
-/** Published Community image tag, tracked independently of NuGet. */
-export const ELSA_COMMUNITY_DOCKER_TAG = "3.10.3";
+/** Published Community server image tag (elsa-server-v3), tracked independently of NuGet. */
+export const ELSA_COMMUNITY_DOCKER_TAG = "3.11.0";
 
 /** Floating Community minor tag. Moves when a newer patch on this line ships. */
 export const ELSA_COMMUNITY_DOCKER_MINOR_TAG = ELSA_COMMUNITY_DOCKER_TAG.split(".").slice(0, 2).join(".");
+
+/**
+ * Combined Community image tag (elsa-server-and-studio-v3).
+ *
+ * The 3.11.0 combined image (sha256:bcb30b20) doesn't include Elsa Studio.
+ * The 3.11.0 release notes say: until 3.11.1, pin the combined image to
+ * 3.10.3, or run elsa-server-v3:3.11.0 and elsa-studio-v3:3.11.0 separately.
+ * The combined image's 3.11 and latest tags point back to the 3.10.3 image.
+ * Move this to 3.11.1 once the fixed combined image is published.
+ * Source: https://github.com/elsa-workflows/elsa-core/releases/tag/3.11.0 (Known issues)
+ */
+export const ELSA_COMMUNITY_COMBINED_DOCKER_TAG = "3.10.3";
 
 /**
  * Elsa 3 Community images (source-built reference hosts on Docker Hub).
@@ -64,19 +76,27 @@ export const PAID_IMAGES = {
 } as const;
 
 // Combined single-container quick start (Community, public, login-free).
-export const ELSA_DOCKER_PULL_COMMAND = `docker pull ${COMMUNITY_IMAGES.combined}:${ELSA_COMMUNITY_DOCKER_TAG}`;
+export const ELSA_DOCKER_PULL_COMMAND = `docker pull ${COMMUNITY_IMAGES.combined}:${ELSA_COMMUNITY_COMBINED_DOCKER_TAG}`;
 
 export const ELSA_DOCKER_RUN_COMMAND = `docker run -it \\
   -e ASPNETCORE_ENVIRONMENT=Development \\
   -e HTTP_PORTS=8080 \\
   -e HTTP__BASEURL=http://localhost:13000 \\
   -p 13000:8080 \\
-  ${COMMUNITY_IMAGES.combined}:${ELSA_COMMUNITY_DOCKER_TAG}`;
+  ${COMMUNITY_IMAGES.combined}:${ELSA_COMMUNITY_COMBINED_DOCKER_TAG}`;
 
 export const ELSA_DOCKER_QUICKSTART = `${ELSA_DOCKER_PULL_COMMAND}\n${ELSA_DOCKER_RUN_COMMAND}`;
 
+/**
+ * Visitor-facing note on why the combined Community snippets stay on 3.10.3.
+ */
+export const ELSA_COMMUNITY_COMBINED_DOCKER_NOTE =
+  `The combined ${COMMUNITY_IMAGES.combined}:${ELSA_COMMUNITY_DOCKER_TAG} image doesn't include Elsa Studio. ` +
+  `Until 3.11.1, use the combined image at ${ELSA_COMMUNITY_COMBINED_DOCKER_TAG}, or run ${COMMUNITY_IMAGES.server}:${ELSA_COMMUNITY_DOCKER_TAG} and ${DOCKER_HUB_NAMESPACE}/elsa-studio-v3:${ELSA_COMMUNITY_DOCKER_TAG} separately.`;
+
 export const ELSA_DOCKER_QUICKSTART_NOTE =
-  `Community image — ${COMMUNITY_IMAGES.combined}:${ELSA_COMMUNITY_DOCKER_TAG} on Docker Hub. Tag ${ELSA_COMMUNITY_DOCKER_MINOR_TAG} follows the ${ELSA_COMMUNITY_DOCKER_MINOR_TAG} line; latest moves with the highest stable 3.x.`;
+  `Community image: ${COMMUNITY_IMAGES.combined}:${ELSA_COMMUNITY_COMBINED_DOCKER_TAG} on Docker Hub. ` +
+  ELSA_COMMUNITY_COMBINED_DOCKER_NOTE;
 
 // Standalone Server (Community).
 export const ELSA_DOCKER_SERVER_PULL_COMMAND = `docker pull ${COMMUNITY_IMAGES.server}:${ELSA_COMMUNITY_DOCKER_TAG}`;
@@ -92,7 +112,9 @@ export const ELSA_DOCKER_SERVER_RUN_COMMAND = `docker run -it \\
 // Pinning examples. Prefer X.Y.Z in copy-paste snippets; X.Y is the floating minor.
 export const ELSA_DOCKER_VERSIONED_EXAMPLE = `# Pin a release (preferred)
 docker pull ${COMMUNITY_IMAGES.server}:${ELSA_COMMUNITY_DOCKER_TAG}
-docker pull ${COMMUNITY_IMAGES.combined}:${ELSA_COMMUNITY_DOCKER_TAG}
 
-# Follow the ${ELSA_COMMUNITY_DOCKER_MINOR_TAG} minor (moves when a newer ${ELSA_COMMUNITY_DOCKER_MINOR_TAG}.x ships)
-docker pull ${COMMUNITY_IMAGES.combined}:${ELSA_COMMUNITY_DOCKER_MINOR_TAG}`;
+# Combined image: stay on ${ELSA_COMMUNITY_COMBINED_DOCKER_TAG} until 3.11.1 (the ${ELSA_COMMUNITY_DOCKER_TAG} combined image has no Studio)
+docker pull ${COMMUNITY_IMAGES.combined}:${ELSA_COMMUNITY_COMBINED_DOCKER_TAG}
+
+# Follow the ${ELSA_COMMUNITY_DOCKER_MINOR_TAG} minor of the server image (moves when a newer ${ELSA_COMMUNITY_DOCKER_MINOR_TAG}.x ships)
+docker pull ${COMMUNITY_IMAGES.server}:${ELSA_COMMUNITY_DOCKER_MINOR_TAG}`;

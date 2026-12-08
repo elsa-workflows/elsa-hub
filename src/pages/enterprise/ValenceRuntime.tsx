@@ -23,7 +23,7 @@ import { DockerImageCard } from "@/components/docker-images";
 import { RuntimeQuickstart } from "@/components/docker-images/RuntimeQuickstart";
 import { dockerImages } from "@/data/dockerImages";
 import { RUNTIME_IMAGE_LINE, RUNTIME_IMAGE_TAG, RUNTIME_IMAGES_SHARE_TAG_COPY } from "@/data/runtimeImage";
-import { ELSA_COMMUNITY_DOCKER_TAG } from "@/data/canonicalSamples";
+import { ELSA_COMMUNITY_COMBINED_DOCKER_TAG, ELSA_COMMUNITY_DOCKER_TAG } from "@/data/canonicalSamples";
 import { ArrowRight, Boxes, Check, ExternalLink, Minus } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuery } from "@tanstack/react-query";
@@ -323,10 +323,13 @@ export default function ValenceRuntime() {
           <p className="text-sm text-muted-foreground leading-relaxed">
             Not yet a supported distribution — stable release guarantees are on the roadmap.
             Production hardening, container scanning, and image signing are already in place.
-            The public Elsa Runtime Community images currently ship Elsa {RUNTIME_IMAGE_LINE}.x.
-            Elsa Community images on Docker Hub (
-            <span className="font-mono text-xs">elsaworkflows/elsa-server-and-studio-v3</span>,{" "}
-            <span className="font-mono text-xs">elsa-server-v3</span>) ship Elsa {ELSA_COMMUNITY_DOCKER_TAG}.
+            The public Elsa Runtime Community images ship Elsa {RUNTIME_IMAGE_LINE}.x.
+            On Docker Hub, the Elsa Community server image (
+            <span className="font-mono text-xs">elsaworkflows/elsa-server-v3</span>) ships Elsa {ELSA_COMMUNITY_DOCKER_TAG}.
+            The combined Elsa Community image (
+            <span className="font-mono text-xs">elsaworkflows/elsa-server-and-studio-v3</span>) stays at{" "}
+            {ELSA_COMMUNITY_COMBINED_DOCKER_TAG} until 3.11.1, because its {ELSA_COMMUNITY_DOCKER_TAG} tag
+            doesn't include Elsa Studio.
             Those are not these Elsa Runtime Community images, and not the Apps aliases{" "}
             <span className="font-mono text-xs">elsaworkflows/elsa-server</span> /{" "}
             <span className="font-mono text-xs">elsaworkflows/elsa-studio</span>.

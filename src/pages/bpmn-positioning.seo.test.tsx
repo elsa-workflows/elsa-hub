@@ -39,22 +39,22 @@ describe("BPMN positioning copy", () => {
       .forEach((node) => node.remove());
   });
 
-  it("sets the home tagline and 3.10 BPMN SEO", async () => {
+  it("sets the home tagline and 3.11 BPMN SEO", async () => {
     renderPage(<Home />);
 
     await waitFor(() => {
       expect(document.title).toBe("The workflow and BPMN engine for .NET");
     });
     expect(document.querySelector("meta[name='description']")?.getAttribute("content")).toBe(
-      "Build workflow-driven .NET apps with Elsa: C#, Elsa Studio, and BPMN 2.0 import, execution, and export in 3.10. Open source.",
+      "Build workflow-driven .NET apps with Elsa: C#, Elsa Studio, and BPMN 2.0 import, execution, and export in 3.11. Open source.",
     );
     expect(screen.getByText("THE WORKFLOW AND BPMN ENGINE FOR .NET")).toBeInTheDocument();
     expect(
       screen.getByAltText("The new React-based Elsa Studio designer (preview)"),
     ).toBeInTheDocument();
-    expect(screen.getByText("Preview, coming in Elsa 3.11")).toBeInTheDocument();
-    expect(screen.getByText(/through the Elsa 3\.10 API/)).toBeInTheDocument();
-    expect(screen.getByText(/Elsa 3\.10 exposes workflow instances and execution journals/)).toBeInTheDocument();
+    expect(screen.getByText("Preview in Elsa 3.11.0")).toBeInTheDocument();
+    expect(screen.getByText(/through the Elsa 3\.11 API/)).toBeInTheDocument();
+    expect(screen.getByText(/Elsa 3\.11 exposes workflow instances and execution journals/)).toBeInTheDocument();
     expect(screen.getByText("Elsa.Bpmn", { selector: "code" })).toBeInTheDocument();
     expect(screen.getByText("Elsa.Bpmn.Interchange", { selector: "code" })).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(FORBIDDEN);
@@ -103,18 +103,17 @@ describe("BPMN positioning copy", () => {
       expect(document.title).toBe("Get started with the workflow and BPMN engine for .NET");
     });
     expect(document.querySelector("meta[name='description']")?.getAttribute("content")).toBe(
-      "Setup guides for Elsa Server, Elsa Studio, a combined host, or Docker. Elsa 3.10.3 ships Elsa.Bpmn, Elsa.Bpmn.Interchange, and User Tasks.",
+      "Setup guides for Elsa Server, Elsa Studio, a combined host, or Docker. Elsa 3.11.0 ships Elsa.Bpmn, Elsa.Bpmn.Interchange, and User Tasks.",
     );
     expect(screen.getAllByText(new RegExp(`Elsa ${ELSA_VERSION.replace(/\./g, "\\.")} ships`, "i")).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText("Elsa.Bpmn", { selector: "code" })).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/BPMN 2\.0 certified|fully compliant/i);
-    expect(document.body.textContent).toMatch(/3\.10\.1 was the\s+first public 3\.10 release/);
-    expect(document.body.textContent).not.toMatch(/Elsa 3\.10\.2 is the\s+first public 3\.10 release/);
-    expect(document.body.textContent).not.toMatch(/Elsa\.Templates and the\s+legacy Elsa\.Secrets\.\* packages stay at 3\.9\.0/);
+    expect(document.body.textContent).toMatch(/minor release on the 3\.x line/);
+    expect(document.body.textContent).toMatch(/includes all fixes from\s+3\.10\.1, 3\.10\.2 and 3\.10\.3/);
+    expect(document.body.textContent).not.toMatch(/Elsa 3\.10\.3 is a\s+patch for the 3\.10 line/);
     expect(document.body.textContent).toMatch(
       new RegExp(`Elsa\\.Templates stays at ${ELSA_TEMPLATES_VERSION}`),
     );
-    expect(document.body.textContent).toMatch(/3\.10\.2 was a security update/);
-    expect(document.body.textContent).not.toMatch(/Elsa 3\.10\.3 is a security update/);
+    expect(screen.getByRole("heading", { name: "If you are already on 3.10.3" })).toBeInTheDocument();
   });
 });

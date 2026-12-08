@@ -191,7 +191,7 @@ export default function Features() {
               <p className="text-lg md:text-xl text-muted-foreground max-w-xl mb-8">
                 Elsa is an open-source workflow and BPMN engine for building long-running,
                 event-driven, and integration-heavy processes inside your own .NET
-                applications. Elsa 3.10 ships{" "}
+                applications. Elsa 3.11 ships{" "}
                 <code className="font-mono text-sm">Elsa.Bpmn</code> and{" "}
                 <code className="font-mono text-sm">Elsa.Bpmn.Interchange</code> so a host
                 can execute BPMN 2.0 processes and round-trip <code className="font-mono text-sm">.bpmn</code> XML.

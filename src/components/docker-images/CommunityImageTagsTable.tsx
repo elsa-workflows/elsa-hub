@@ -1,4 +1,9 @@
-import { ELSA_COMMUNITY_DOCKER_MINOR_TAG, ELSA_COMMUNITY_DOCKER_TAG } from "@/data/canonicalSamples";
+import {
+  ELSA_COMMUNITY_COMBINED_DOCKER_NOTE,
+  ELSA_COMMUNITY_COMBINED_DOCKER_TAG,
+  ELSA_COMMUNITY_DOCKER_MINOR_TAG,
+  ELSA_COMMUNITY_DOCKER_TAG,
+} from "@/data/canonicalSamples";
 
 /** Tag policy for the Elsa 3 Community images on Docker Hub (elsaworkflows/elsa-*-v3). */
 const communityTags: Array<{ pattern: string; example: string; description: string }> = [
@@ -33,7 +38,11 @@ export function CommunityImageTagsTable() {
         use this policy. Every stable release pushes <code className="font-mono text-sm">X.Y.Z</code>, moves{" "}
         <code className="font-mono text-sm">X.Y</code>, and moves <code className="font-mono text-sm">latest</code>{" "}
         when it is the highest version. Previews only get <code className="font-mono text-sm">X.Y.Z-preview.N</code>.
-        Images are multi-arch: linux/amd64 and linux/arm64.
+        Images are multi-arch: linux/amd64 and linux/arm64.{" "}
+        {ELSA_COMMUNITY_COMBINED_DOCKER_NOTE} The combined image's{" "}
+        <code className="font-mono text-sm">{ELSA_COMMUNITY_DOCKER_MINOR_TAG}</code> and{" "}
+        <code className="font-mono text-sm">latest</code> tags point to its{" "}
+        {ELSA_COMMUNITY_COMBINED_DOCKER_TAG} image until then.
       </p>
       <div className="rounded-lg border overflow-hidden">
         <table className="w-full text-sm">
