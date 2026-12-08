@@ -24,4 +24,4 @@ export function runtimeImageLineFromTag(tag: string): string {
 export const RUNTIME_IMAGE_LINE = runtimeImageLineFromTag(RUNTIME_IMAGE_TAG);
 
 export const RUNTIME_IMAGES_SHARE_TAG_COPY =
-  `The server, studio and combined images all share one tag — they're all built from Elsa ${RUNTIME_IMAGE_TAG}.`;
+  `The server, studio and combined images all share one tag. They're all built from Elsa ${RUNTIME_IMAGE_TAG}.`;

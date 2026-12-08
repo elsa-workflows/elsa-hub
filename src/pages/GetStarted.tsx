@@ -155,14 +155,12 @@ export default function GetStarted() {
               <Badge variant="secondary" className="font-mono">{ELSA_RELEASE_DATE}</Badge>
             </div>
             <p className="text-muted-foreground mb-5">
-              3.10.0 was an internal candidate and was not published; 3.10.1 was the
-              first public 3.10 release. 3.10.2 was a security update. Elsa {ELSA_VERSION} is a
-              patch for the 3.10 line: HTTP workflow resumes are more predictable, Secrets and
-              Connections migrations honour a custom EF Core schema, workflow imports return
-              clear validation errors, and Proto.Actor clusters keep the tenant on every message.
-              Core, Studio and Extensions packages are published together as {ELSA_VERSION} from the
-              elsa-core repository, so upgrade the Elsa.* packages you use together. No database
-              migrations are added in this release.{" "}
+              Elsa {ELSA_VERSION} is a minor release on the 3.x line and includes all fixes from
+              3.10.1, 3.10.2 and 3.10.3. It adds Elsa Studio for React (Preview), BPMN authoring
+              (save and create BPMN XML, import analysis, BPMN designers in Studio), and lighter
+              multi-tenant hosts. Core, Studio and Extensions packages are published together as{" "}
+              {ELSA_VERSION} from the elsa-core repository, so upgrade the Elsa.* packages you use
+              together. If you are on 3.10.3, there are no new database migrations in this release.{" "}
               <code className="font-mono">Elsa.Templates</code> stays at {ELSA_TEMPLATES_VERSION}.
               The legacy <code className="font-mono">Elsa.Secrets.Api</code>,{" "}
               <code className="font-mono">Elsa.Secrets.Core</code>,{" "}
@@ -194,6 +192,53 @@ export default function GetStarted() {
                 you ran older Community image tags, and remove duplicate default-tenant labels on
                 SQLite or MySQL (the same label name under both a NULL and an empty tenant id)
                 before upgrading.
+              </li>
+            </ul>
+            <h3 className="font-semibold mb-2 text-sm">If you are already on 3.10.3</h3>
+            <ul className="text-sm text-muted-foreground list-disc pl-5 space-y-1.5 mb-5">
+              <li>
+                <strong className="text-foreground">No new database migrations</strong> from the 3.10.x
+                patch line. If you are coming from 3.9 or an earlier 3.10 release, also read the
+                3.10.1, 3.10.2 and 3.10.3 notes.
+              </li>
+              <li>
+                <strong className="text-foreground">Workflows registered in code are built once per container.</strong>{" "}
+                <code className="font-mono">AddWorkflow&lt;T&gt;()</code> workflows are no longer built once
+                per tenant: <code className="font-mono">IWorkflow.Build</code> runs once, in the scope of the
+                first activated tenant. Make sure <code className="font-mono">Build</code> does not read
+                tenant-scoped services.
+              </li>
+              <li>
+                <strong className="text-foreground">Recovery and recurring tasks run once per host.</strong>{" "}
+                Interrupted-workflow recovery runs once after all tenants are activated, and recurring
+                tasks use one timer per task type. Intervals are measured between run starts, and a run
+                longer than its interval skips ticks instead of overlapping.
+              </li>
+              <li>
+                <strong className="text-foreground">Output converter <code className="font-mono">SettingsSchema</code> is no longer evaluated by the server.</strong>{" "}
+                Custom converters that relied on the schema must move their checks into{" "}
+                <code className="font-mono">ValidateSettings</code>. The JsonSchema.Net dependency is
+                removed from <code className="font-mono">Elsa.Workflows.Core</code>.
+              </li>
+              <li>
+                <strong className="text-foreground">BPMN:</strong> <code className="font-mono">Bpmn.*</code>{" "}
+                moves to 0.4.0, which is breaking for custom BPMN code.
+              </li>
+              <li>
+                <strong className="text-foreground">Quartz timer and cron triggers</strong> now run in the
+                trigger's tenant scope, so triggers of non-default tenants fire. Review custom job code
+                that assumed the default tenant.
+              </li>
+              <li>
+                <strong className="text-foreground">Opt-in only:</strong> parallel tenant activation and
+                fail-closed tenant resolution are off by default. The default behaviour is unchanged.
+              </li>
+              <li>
+                <strong className="text-foreground">Combined Docker image:</strong>{" "}
+                <code className="font-mono">elsaworkflows/elsa-server-and-studio-v3:3.11.0</code> doesn't
+                include Elsa Studio. Until 3.11.1, keep the combined image at 3.10.3, or run{" "}
+                <code className="font-mono">elsa-server-v3:3.11.0</code> and{" "}
+                <code className="font-mono">elsa-studio-v3:3.11.0</code> separately.
               </li>
             </ul>
             <h3 className="font-semibold mb-2 text-sm">If you are already on 3.10.1 or 3.10.2</h3>

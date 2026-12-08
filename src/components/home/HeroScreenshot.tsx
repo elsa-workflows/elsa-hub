@@ -28,7 +28,7 @@ export function HeroScreenshot() {
           decoding="async"
         />
         <figcaption className="px-3 pt-2.5 pb-1 text-sm text-muted-foreground">
-          Preview, coming in Elsa 3.11
+          Preview in Elsa 3.11.0
         </figcaption>
       </figure>
     </div>

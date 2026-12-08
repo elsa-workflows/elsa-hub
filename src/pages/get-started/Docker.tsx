@@ -9,6 +9,8 @@ import { CommunityImageTagsTable } from "@/components/docker-images";
 import {
   APPS_IMAGES,
   COMMUNITY_IMAGES,
+  ELSA_COMMUNITY_COMBINED_DOCKER_NOTE,
+  ELSA_COMMUNITY_COMBINED_DOCKER_TAG,
   ELSA_COMMUNITY_DOCKER_MINOR_TAG,
   ELSA_COMMUNITY_DOCKER_TAG,
   ELSA_DOCKER_PULL_COMMAND,
@@ -75,9 +77,12 @@ export default function Docker() {
                   Community images — free to explore
                 </h3>
                 <p className="text-muted-foreground">
-                  The commands below use the Elsa 3 Community images on Docker Hub, pinned to{" "}
-                  <code className="font-mono text-sm">{ELSA_COMMUNITY_DOCKER_TAG}</code> (linux/amd64
-                  and linux/arm64). They are intended for exploration and evaluation. The run
+                  The commands below use the Elsa 3 Community images on Docker Hub (linux/amd64
+                  and linux/arm64). The server image is pinned to{" "}
+                  <code className="font-mono text-sm">{ELSA_COMMUNITY_DOCKER_TAG}</code>. The combined
+                  image is pinned to{" "}
+                  <code className="font-mono text-sm">{ELSA_COMMUNITY_COMBINED_DOCKER_TAG}</code>:{" "}
+                  {ELSA_COMMUNITY_COMBINED_DOCKER_NOTE} They are intended for exploration and evaluation. The run
                   snippets set <code className="font-mono text-sm">ASPNETCORE_ENVIRONMENT=Development</code>.
                   If you run these images outside Development, set{" "}
                   <code className="font-mono text-sm">Identity__Tokens__SigningKey</code> — otherwise
@@ -125,9 +130,11 @@ export default function Docker() {
                 <li>{COMMUNITY_IMAGES.combined}</li>
               </ul>
               <p className="text-sm text-muted-foreground">
-                Snippets pin <code className="font-mono text-xs">{ELSA_COMMUNITY_DOCKER_TAG}</code>.{" "}
+                Server snippets pin <code className="font-mono text-xs">{ELSA_COMMUNITY_DOCKER_TAG}</code>.
+                Combined snippets pin{" "}
+                <code className="font-mono text-xs">{ELSA_COMMUNITY_COMBINED_DOCKER_TAG}</code> until 3.11.1.{" "}
                 <code className="font-mono text-xs">{ELSA_COMMUNITY_DOCKER_MINOR_TAG}</code> is the
-                floating minor.
+                floating minor of the server image.
               </p>
             </div>
             <div className="rounded-lg border bg-card p-6 space-y-2">
@@ -144,10 +151,12 @@ export default function Docker() {
           <div className="space-y-2">
             <h3 className="font-semibold">Pinning versions</h3>
             <p className="text-sm text-muted-foreground">
-              Prefer a pinned <code className="font-mono text-xs">{ELSA_COMMUNITY_DOCKER_TAG}</code>{" "}
-              tag in copy-paste snippets.{" "}
-              <code className="font-mono text-xs">{ELSA_COMMUNITY_DOCKER_MINOR_TAG}</code> follows the
-              current minor.
+              Prefer a pinned <code className="font-mono text-xs">X.Y.Z</code> tag in copy-paste
+              snippets. For the server image that is{" "}
+              <code className="font-mono text-xs">{ELSA_COMMUNITY_DOCKER_TAG}</code>, and{" "}
+              <code className="font-mono text-xs">{ELSA_COMMUNITY_DOCKER_MINOR_TAG}</code> follows its
+              current minor. For the combined image, pin{" "}
+              <code className="font-mono text-xs">{ELSA_COMMUNITY_COMBINED_DOCKER_TAG}</code>.
             </p>
             <CodeBlock code={ELSA_DOCKER_VERSIONED_EXAMPLE} language="bash" />
           </div>
