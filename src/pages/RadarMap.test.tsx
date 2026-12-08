@@ -39,6 +39,8 @@ vi.mock("@/components/radar/GlobeRadar", () => ({
 vi.mock("@/components/radar/AddTeamDialog", () => ({
   AddTeamDialog: () => null,
 }));
+vi.mock("@/components/radar/RadarAdoption", () => ({ RadarAdoption: () => null }));
+vi.mock("@/components/radar/RadarStoryDialog", () => ({ RadarStoryDialog: () => null }));
 
 import RadarMap from "./RadarMap";
 

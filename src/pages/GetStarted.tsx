@@ -156,17 +156,19 @@ export default function GetStarted() {
             </div>
             <p className="text-muted-foreground mb-5">
               3.10.0 was an internal candidate and was not published; 3.10.1 was the
-              first public 3.10 release. Elsa {ELSA_VERSION} is a security update for the 3.10 line.
+              first public 3.10 release. 3.10.2 was a security update. Elsa {ELSA_VERSION} is a
+              patch for the 3.10 line: HTTP workflow resumes are more predictable, Secrets and
+              Connections migrations honour a custom EF Core schema, workflow imports return
+              clear validation errors, and Proto.Actor clusters keep the tenant on every message.
               Core, Studio and Extensions packages are published together as {ELSA_VERSION} from the
-              elsa-core repository, so upgrade the Elsa.* packages you use together.{" "}
-              <code className="font-mono">Elsa.Templates</code> also ships as {ELSA_TEMPLATES_VERSION}.
+              elsa-core repository, so upgrade the Elsa.* packages you use together. No database
+              migrations are added in this release.{" "}
+              <code className="font-mono">Elsa.Templates</code> stays at {ELSA_TEMPLATES_VERSION}.
               The legacy <code className="font-mono">Elsa.Secrets.Api</code>,{" "}
               <code className="font-mono">Elsa.Secrets.Core</code>,{" "}
               <code className="font-mono">Elsa.Secrets.Management</code>,{" "}
               <code className="font-mono">Elsa.Secrets.Models</code> and{" "}
               <code className="font-mono">Elsa.Secrets.Scripting</code> packages stay at 3.9.0.
-              The combined Community image serves Studio again. This release hardens workflow starts,
-              bookmark resumes, tenant and role boundaries, workflow authoring, and recovery.
             </p>
 
             <h3 className="font-semibold mb-2 text-sm">Before you upgrade to {ELSA_VERSION}</h3>
@@ -192,6 +194,27 @@ export default function GetStarted() {
                 you ran older Community image tags, and remove duplicate default-tenant labels on
                 SQLite or MySQL (the same label name under both a NULL and an empty tenant id)
                 before upgrading.
+              </li>
+            </ul>
+            <h3 className="font-semibold mb-2 text-sm">If you are already on 3.10.1 or 3.10.2</h3>
+            <ul className="text-sm text-muted-foreground list-disc pl-5 space-y-1.5 mb-5">
+              <li>
+                <strong className="text-foreground">HTTP bookmark resumes can return 409.</strong>{" "}
+                A request that cannot get the instance lock within the configured limit, or within
+                a shorter positive HTTP Endpoint request timeout, gets HTTP 409. A request for a
+                bookmark that has already been consumed, or for an instance that has finished, gets
+                HTTP 404. Clients that retry should treat 409 as try again later and 404 as already
+                handled.
+              </li>
+              <li>
+                <strong className="text-foreground">Secrets and Connections follow your configured schema.</strong>{" "}
+                If you kept Secrets or Connections on the <code className="font-mono">Elsa</code> schema
+                because earlier 3.10 releases hard-coded it, they now follow your configured EF Core
+                schema. Check where those tables live before you change the schema setting.
+              </li>
+              <li>
+                <strong className="text-foreground">Proto.Actor clusters:</strong> roll every node to{" "}
+                {ELSA_VERSION} so all nodes forward the tenant header.
               </li>
             </ul>
             <h3 className="font-semibold mb-2 text-sm">Coming from 3.8 or earlier, also note:</h3>

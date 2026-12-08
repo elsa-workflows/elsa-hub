@@ -12,6 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
+import { renameOrganization } from "@/lib/organizationUpdates";
 
 export default function OrgSettings() {
   const { slug } = useParams<{ slug: string }>();
@@ -25,6 +26,37 @@ export default function OrgSettings() {
 
   const [contactEmail, setContactEmail] = useState<string | null>(null);
   const [isSavingEmail, setIsSavingEmail] = useState(false);
+  const [organizationName, setOrganizationName] = useState("");
+  const [isSavingName, setIsSavingName] = useState(false);
+  const [nameError, setNameError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setOrganizationName(organization?.name ?? "");
+    setNameError(null);
+  }, [organization?.id, organization?.name]);
+
+  const handleSaveName = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!organization || !isAdmin || isSavingName) return;
+    setIsSavingName(true);
+    setNameError(null);
+    try {
+      const updated = await renameOrganization(organization.id, organizationName);
+      queryClient.setQueryData(["organization", slug], { ...organization, ...updated });
+      setOrganizationName(updated.name);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["organization", slug] }),
+        queryClient.invalidateQueries({ queryKey: ["organizations"] }),
+      ]);
+      toast.success("Organization name updated");
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Failed to update organization name. Check your permissions and try again.";
+      setNameError(message);
+      toast.error(message);
+    } finally {
+      setIsSavingName(false);
+    }
+  };
 
   // Handle ?setup=billing — scroll to + highlight the billing card
   useEffect(() => {
@@ -106,10 +138,38 @@ export default function OrgSettings() {
               </div>
             ) : (
               <>
-                <div>
-                  <p className="text-sm text-muted-foreground">Name</p>
-                  <p className="font-medium">{organization?.name}</p>
-                </div>
+                {isAdmin ? (
+                  <form onSubmit={handleSaveName} className="space-y-2">
+                    <Label htmlFor="organization-name">Organization name</Label>
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                      <Input
+                        id="organization-name"
+                        value={organizationName}
+                        onChange={(event) => {
+                          setOrganizationName(event.target.value);
+                          setNameError(null);
+                        }}
+                        disabled={isSavingName}
+                        aria-invalid={!!nameError}
+                        aria-describedby={nameError ? "organization-name-error" : undefined}
+                      />
+                      <Button
+                        type="submit"
+                        size="sm"
+                        disabled={isSavingName || organizationName === organization?.name}
+                      >
+                        {isSavingName && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                        {isSavingName ? "Saving..." : "Save name"}
+                      </Button>
+                    </div>
+                    {nameError && <p id="organization-name-error" role="alert" className="text-sm text-destructive">{nameError}</p>}
+                  </form>
+                ) : (
+                  <div>
+                    <p className="text-sm text-muted-foreground">Organization name</p>
+                    <p className="font-medium">{organization?.name}</p>
+                  </div>
+                )}
                 <div>
                   <p className="text-sm text-muted-foreground">URL Slug</p>
                   <p className="font-medium font-mono text-sm">/{organization?.slug}</p>

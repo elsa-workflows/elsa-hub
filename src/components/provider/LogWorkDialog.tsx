@@ -101,7 +101,6 @@ interface LogWorkDialogProps {
 
 export function LogWorkDialog({
   providerId,
-  providerName,
   customers,
   onSuccess,
   trigger,
@@ -137,7 +136,7 @@ export function LogWorkDialog({
     try {
       const totalMinutes = values.hours * 60 + values.minutes;
 
-      const { error } = await supabase.rpc("create_work_log_and_allocate", {
+      const { data: workLogId, error } = await supabase.rpc("create_work_log_and_allocate", {
         p_provider_id: providerId,
         p_org_id: values.customerId,
         p_performed_at: values.performedAt.toISOString(),
@@ -149,17 +148,8 @@ export function LogWorkDialog({
       if (error) throw error;
 
       // Send notification to org members via authenticated edge function (fire and forget)
-      const customer = customers.find(c => c.organization_id === values.customerId);
       supabase.functions.invoke("send-work-notification", {
-        body: {
-          organizationId: values.customerId,
-          providerId: providerId,
-          providerName: providerName,
-          category: workCategories.find(c => c.value === values.category)?.label || values.category,
-          description: values.description.trim(),
-          minutes: totalMinutes,
-          actionUrl: customer ? `/dashboard/org/${customer.organization_id}/credits` : undefined,
-        },
+        body: { workLogId },
       }).catch((err) => {
         console.error("Failed to send work notification:", err);
         // Don't fail the operation if notification fails

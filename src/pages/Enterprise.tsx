@@ -28,12 +28,11 @@ const categories = [
     comingSoon: true,
   },
   {
-    title: "Training & Academy",
+    title: "Elsa Academy",
     description:
       "Courses, workshops, and educational resources for teams working with Elsa Workflows.",
     icon: GraduationCap,
-    href: "/enterprise/training",
-    comingSoon: true,
+    href: "/elsa-plus/training",
   },
 ];
 

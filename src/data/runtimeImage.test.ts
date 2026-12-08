@@ -14,7 +14,7 @@ import {
 
 describe("RUNTIME_IMAGE_TAG", () => {
   it("is the published Elsa+ Runtime image tag", () => {
-    expect(RUNTIME_IMAGE_TAG).toBe("3.9.0");
+    expect(RUNTIME_IMAGE_TAG).toBe("3.10.3");
   });
 
   it("derives RUNTIME_IMAGE_LINE as major.minor of RUNTIME_IMAGE_TAG", () => {

@@ -1,10 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-};
+import { corsHeaders } from "npm:@supabase/supabase-js@2.119.2/cors";
+import { z } from "npm:zod@3.25.76";
+import { downloadWorkspaceFile } from "../_shared/workspace-file-access.ts";
 
 const MAX_INPUT_CHARS = 60_000;
 
@@ -25,9 +22,9 @@ Deno.serve(async (req) => {
       return json({ error: "Missing Authorization header" }, 401);
     }
 
-    const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-    const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
-    const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
+    const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY");
+    if (!SUPABASE_URL || !ANON_KEY) return json({ error: "Storage not configured" }, 500);
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
 
     if (!LOVABLE_API_KEY) {
@@ -37,7 +34,6 @@ Deno.serve(async (req) => {
     const userClient = createClient(SUPABASE_URL, ANON_KEY, {
       global: { headers: { Authorization: authHeader } },
     });
-    const serviceClient = createClient(SUPABASE_URL, SERVICE_KEY);
 
     const {
       data: { user },
@@ -46,8 +42,9 @@ Deno.serve(async (req) => {
     if (userErr || !user) return json({ error: "Unauthorized" }, 401);
 
     const body = await req.json().catch(() => ({}));
-    const fileId = typeof body.fileId === "string" ? body.fileId : "";
-    if (!fileId) return json({ error: "fileId is required" }, 400);
+    const parsedBody = z.object({ fileId: z.string().uuid() }).safeParse(body);
+    if (!parsedBody.success) return json({ error: "A valid fileId is required" }, 400);
+    const { fileId } = parsedBody.data;
 
     // Fetch file metadata with the user's token so RLS protects us
     const { data: file, error: fileErr } = await userClient
@@ -57,11 +54,12 @@ Deno.serve(async (req) => {
       .maybeSingle();
     if (fileErr || !file) return json({ error: "File not found or no access" }, 404);
 
-    // Download via service role (path-scoped to the workspace)
-    const { data: blob, error: dlErr } = await serviceClient.storage
-      .from("engagement-files")
-      .download(file.storage_path);
-    if (dlErr || !blob) return json({ error: "Could not read file" }, 500);
+    let blob: Blob;
+    try {
+      blob = await downloadWorkspaceFile(userClient, file, file.workspace_id);
+    } catch {
+      return json({ error: "File not found or no storage access" }, 403);
+    }
 
     let text = await blob.text();
     if (!text.trim()) return json({ error: "File is empty or not text-readable" }, 400);

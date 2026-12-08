@@ -3,6 +3,11 @@ import { Button } from "@/components/ui/button";
 import { Layout } from "@/components/layout/Layout";
 import { Seo } from "@/components/Seo";
 import {
+  ELSA4_ARCHITECTURE_PILLARS,
+  ELSA4_EXECUTION_MODELS,
+  ELSA4_EXECUTION_SCOPE,
+  ELSA4_FIELD_GUIDE_DESCRIPTION,
+  ELSA4_FIELD_GUIDE_URL,
   ELSA4_FOUNDATION_SOURCE_URL,
   ELSA4_PREVIEW_DESCRIPTION,
   ELSA4_PREVIEW_DOCS_URL,
@@ -13,6 +18,7 @@ import {
   ELSA4_PREVIEW_PATH,
   ELSA4_PREVIEW_SECTIONS,
   ELSA4_PREVIEW_TITLE,
+  ELSA4_PUBLICATION_DESCRIPTION,
 } from "@/lib/elsa4Preview";
 
 const ELSA4_SCREENSHOTS = [
@@ -57,6 +63,13 @@ export default function Elsa4Preview() {
               </p>
               <div className="flex flex-wrap gap-3">
                 <Button size="lg" className="gap-2" asChild>
+                  <a href={ELSA4_FIELD_GUIDE_URL} target="_blank" rel="noopener noreferrer">
+                    <BookOpen className="h-4 w-4" />
+                    Explore the field guide
+                    <ArrowUpRight className="h-4 w-4" />
+                  </a>
+                </Button>
+                <Button size="lg" variant="outline" className="gap-2" asChild>
                   <a href={ELSA4_PREVIEW_DOCS_URL} target="_blank" rel="noopener noreferrer">
                     <BookOpen className="h-4 w-4" />
                     Read preview docs
@@ -72,6 +85,63 @@ export default function Elsa4Preview() {
                 </Button>
               </div>
             </div>
+          </div>
+        </section>
+
+        <section className="border-b border-border/60 py-10 md:py-12">
+          <div className="container flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+            <div className="max-w-3xl">
+              <p className="mb-2 text-sm font-medium text-brand">Architecture & field notes</p>
+              <h2 className="mb-3 font-display text-2xl font-semibold">Elsa 4 illustrated field guide</h2>
+              <p className="leading-relaxed text-muted-foreground">{ELSA4_FIELD_GUIDE_DESCRIPTION}</p>
+            </div>
+            <Button variant="outline" className="shrink-0 self-start gap-2 lg:self-center" asChild>
+              <a href={ELSA4_FIELD_GUIDE_URL} target="_blank" rel="noopener noreferrer">
+                Visit Elsa Foundation
+                <ArrowUpRight className="h-4 w-4" />
+              </a>
+            </Button>
+          </div>
+        </section>
+
+        <section className="py-16 md:py-20">
+          <div className="container">
+            <div className="mb-10 max-w-2xl">
+              <h2 className="mb-3 font-display text-3xl font-semibold">Why Elsa 4?</h2>
+              <p className="text-lg text-muted-foreground">Keep the strengths of Elsa 3 while giving each responsibility a clearer home.</p>
+            </div>
+            <div className="grid gap-8 md:grid-cols-3">
+              {ELSA4_ARCHITECTURE_PILLARS.map((pillar) => (
+                <div key={pillar.title} className="border-t border-border pt-5">
+                  <h3 className="mb-3 text-xl font-semibold">{pillar.title}</h3>
+                  <p className="leading-relaxed text-muted-foreground">{pillar.description}</p>
+                </div>
+              ))}
+            </div>
+            <div className="mt-12 border-t border-border pt-8">
+              <h3 className="mb-3 text-xl font-semibold">A published artifact is the boundary</h3>
+              <p className="max-w-4xl leading-relaxed text-muted-foreground">{ELSA4_PUBLICATION_DESCRIPTION}</p>
+            </div>
+          </div>
+        </section>
+
+        <section className="border-y border-border/60 bg-surface-subtle py-16 md:py-20">
+          <div className="container">
+            <div className="mb-10 max-w-2xl">
+              <p className="mb-3 text-sm font-medium text-brand">Execution models</p>
+              <h2 className="mb-3 font-display text-3xl font-semibold">Choose the model that fits the work</h2>
+              <p className="text-lg text-muted-foreground">Four models in the preview, with a separate agent model proposed.</p>
+            </div>
+            <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+              {ELSA4_EXECUTION_MODELS.map((model) => (
+                <article key={model.title} className="rounded-lg border border-border bg-card p-6">
+                  <span className="mb-4 inline-block rounded-full border border-border px-2.5 py-1 text-xs font-medium text-muted-foreground">{model.status}</span>
+                  <h3 className="mb-3 text-xl font-semibold">{model.title}</h3>
+                  <p className="leading-relaxed text-muted-foreground">{model.description}</p>
+                </article>
+              ))}
+            </div>
+            <p className="mt-6 max-w-4xl text-sm leading-relaxed text-muted-foreground">{ELSA4_EXECUTION_SCOPE}</p>
           </div>
         </section>
 

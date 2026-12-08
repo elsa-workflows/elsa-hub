@@ -1620,6 +1620,14 @@ const MISMATCH_ERROR = {
   error: "The request could not be completed.",
 } as const;
 
+// Control body strings of 4+ characters, which would show up in a log line only if copied.
+function stringValues(value: unknown): string[] {
+  if (typeof value === "string") return value.length >= 4 ? [value] : [];
+  if (Array.isArray(value)) return value.flatMap(stringValues);
+  if (value && typeof value === "object") return Object.values(value).flatMap(stringValues);
+  return [];
+}
+
 async function assertContractMismatch(
   action: string,
   requestBody: unknown,
@@ -1653,6 +1661,13 @@ async function assertContractMismatch(
     );
     assertFalse(line.includes("hub-session-token"), action);
     assertFalse(JSON.stringify(body).includes("hub-session-token"), action);
+    // No Control body value reaches the response or any log line.
+    const logged = log.lines.join("\n");
+    const response_ = JSON.stringify(body);
+    for (const value of stringValues(controlBody)) {
+      assertFalse(logged.includes(value), `${action}: log leaked a Control body value`);
+      assertFalse(response_.includes(value), `${action}: response leaked a Control body value`);
+    }
   } finally {
     log.restore();
   }
@@ -1834,32 +1849,38 @@ Deno.test("a successful Control-backed response logs hub_status next to control_
   }
 });
 
-Deno.test("a genuine Control outage still returns the updating state", async () => {
-  const log = captureInfo();
-  try {
-    const response = await signedIn({ action: "listEngines", workspaceId: WORKSPACE_ID }, {}, {
-      controlFetch: async (call) => {
-        if (call.path === "/api/cloud/compatibility") {
-          return { ok: true, status: 200, body: COMPATIBLE };
-        }
-        return { ok: false, kind: "updating" };
-      },
-    });
-    const body = await readJson(response);
-    assertEquals(response.status, 503);
-    assertEquals(body, {
-      ok: false,
-      state: "updating",
-      code: CLOUD_UPDATING_CODE,
-      error: CLOUD_UPDATING_MESSAGE,
-    });
-    const line = log.lines.find((item) =>
-      item.includes("action=listEngines") && item.includes("hub_status=503")
-    );
-    assert(line, `missing hub_status log, had: ${log.lines.join(" | ")}`);
-    assertEquals(line.includes("control_status=none"), true, line);
-    assertFalse(line.includes("missing_field="), line);
-  } finally {
-    log.restore();
+Deno.test("a genuine Control outage still returns the updating state and logs Control's real status", async () => {
+  for (const [label, failure, expected] of [
+    ["Control 500", { ok: false, kind: "updating", status: 500 } as const, "control_status=500"],
+    ["non-JSON 200", { ok: false, kind: "updating", status: 200 } as const, "control_status=200"],
+    ["timeout or network error", { ok: false, kind: "updating" } as const, "control_status=none"],
+  ] as const) {
+    const log = captureInfo();
+    try {
+      const response = await signedIn({ action: "listEngines", workspaceId: WORKSPACE_ID }, {}, {
+        controlFetch: async (call) => {
+          if (call.path === "/api/cloud/compatibility") {
+            return { ok: true, status: 200, body: COMPATIBLE };
+          }
+          return failure;
+        },
+      });
+      const body = await readJson(response);
+      assertEquals(response.status, 503, label);
+      assertEquals(body, {
+        ok: false,
+        state: "updating",
+        code: CLOUD_UPDATING_CODE,
+        error: CLOUD_UPDATING_MESSAGE,
+      }, label);
+      const line = log.lines.find((item) =>
+        item.includes("action=listEngines") && item.includes("hub_status=503")
+      );
+      assert(line, `${label}: missing hub_status log, had: ${log.lines.join(" | ")}`);
+      assertEquals(line.includes(expected), true, `${label}: ${line}`);
+      assertFalse(line.includes("missing_field="), line);
+    } finally {
+      log.restore();
+    }
   }
 });

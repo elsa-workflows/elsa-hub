@@ -4,6 +4,8 @@ import {
   isCompatibleControl,
   normalizeDeleteConfirmation,
   normalizeEngineOverview,
+  normalizeEngineSummary,
+  normalizeEngines,
   normalizeProvisioningProgress,
 } from "./cloud-control.ts";
 import {
@@ -33,14 +35,14 @@ Deno.test("createControlFetch maps outages and non-JSON to updating without the 
     }));
   assertEquals(
     await serverError({ method: "GET", path: "/api/me/workspace-memberships" }, "hub-token"),
-    { ok: false, kind: "updating" },
+    { ok: false, kind: "updating", status: 500 },
   );
 
   const html = createControlFetch(env, async () =>
     new Response("<html>gateway timeout</html>", { status: 200 }));
   assertEquals(
     await html({ method: "POST", path: "/api/cloud/bootstrap" }, "hub-token"),
-    { ok: false, kind: "updating" },
+    { ok: false, kind: "updating", status: 200 },
   );
 
   const missingBase = createControlFetch({ get: () => undefined }, async () => {
@@ -107,6 +109,7 @@ Deno.test("createControlFetch forwards mutation headers and maps instance_limit_
   assertEquals(result, {
     ok: false,
     kind: "limit",
+    status: 422,
     code: "instance_limit_reached",
     currentInstances: 1,
     maxInstances: 1,
@@ -278,9 +281,45 @@ Deno.test("createControlFetch keeps account-link 401 codes for the Hub mapper", 
   assertEquals(result, {
     ok: false,
     kind: "unauthorized",
+    status: 401,
     code: "cloud.account-link.reauthentication-required",
     staleSession: "hub",
   });
+});
+
+Deno.test("createControlFetch carries Control's status on every failure after a response, and none without one", async () => {
+  const env = {
+    get(key: string) {
+      return key === "ELSA_CONTROL_API_BASE_URL" ? "https://control.example.test" : undefined;
+    },
+  };
+  const call = { method: "GET" as const, path: "/api/me/workspace-memberships" };
+  const cases: [string, () => Promise<Response>, number][] = [
+    ["5xx", () => Promise.resolve(new Response(JSON.stringify({ title: "boom" }), { status: 500 })), 500],
+    ["503", () => Promise.resolve(new Response(null, { status: 503 })), 503],
+    ["200 non-JSON", () => Promise.resolve(new Response("<html>bad gateway</html>", { status: 200 })), 200],
+    ["502 non-JSON", () => Promise.resolve(new Response("<html>bad gateway</html>", { status: 502 })), 502],
+    ["non-link 401", () => Promise.resolve(new Response(null, { status: 401 })), 401],
+    ["403", () => Promise.resolve(new Response(null, { status: 403 })), 403],
+    ["404", () => Promise.resolve(new Response(null, { status: 404 })), 404],
+    ["other non-2xx", () => Promise.resolve(new Response(JSON.stringify({}), { status: 302 })), 302],
+  ];
+  for (const [name, respond, status] of cases) {
+    const result = await createControlFetch(env, respond)(call, "hub-token");
+    assertEquals(result.ok, false, name);
+    assertEquals(result.ok === false ? result.status : undefined, status, name);
+  }
+
+  // No response at all: the status stays absent so the Hub log says "none".
+  const timeout = await createControlFetch(env, () => Promise.reject(new DOMException("aborted", "AbortError")))(
+    call,
+    "hub-token",
+  );
+  assertEquals(timeout, { ok: false, kind: "updating" });
+  const noBase = await createControlFetch({ get: () => undefined }, () => {
+    throw new Error("should not fetch");
+  })(call, "hub-token");
+  assertEquals(noBase, { ok: false, kind: "updating" });
 });
 
 const OVERVIEW_ID = "11111111-1111-4111-8111-111111111111";
@@ -432,6 +471,44 @@ Deno.test("normalizeEngineOverview passes #1011 operation reason codes and keeps
   });
   assertEquals("reasonCode" in legacy!.activeOperation!.progress!, false);
   assertEquals("reasonCode" in legacy!.lastOperation!, false);
+});
+
+
+Deno.test("normalizeEngineSummary passes lastOperation through when Control sends it on a list item", () => {
+  const listed = normalizeEngineSummary({
+    instanceId: OVERVIEW_ID,
+    name: "Prod",
+    slug: "prod",
+    observedLifecycle: "Failed",
+    lastOperation: {
+      action: "Create",
+      state: "Failed",
+      completedAt: "2026-11-27T13:00:00.000Z",
+      failureCode: null,
+    },
+  });
+  assertEquals(listed?.status, "Failed");
+  assertEquals(listed?.lastOperation?.action, "Create");
+  assertEquals(listed?.lastOperation?.state, "Failed");
+
+  const bare = normalizeEngineSummary({
+    instanceId: OVERVIEW_ID,
+    name: "Prod",
+    slug: "prod",
+    observedLifecycle: "Ready",
+  });
+  assertEquals("lastOperation" in bare!, false);
+
+  const engines = normalizeEngines({
+    items: [{
+      instanceId: OVERVIEW_ID,
+      name: "Prod",
+      slug: "prod",
+      observedLifecycle: "Failed",
+      lastOperation: { action: "Retry", state: "Failed", completedAt: null, failureCode: null },
+    }],
+  });
+  assertEquals(engines?.[0]?.lastOperation?.action, "Retry");
 });
 
 const CONFIRMATION_ID = "66666666-6666-6666-6666-666666666666";

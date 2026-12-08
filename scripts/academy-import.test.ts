@@ -260,7 +260,7 @@ describe("manifest validation", () => {
       "fundamentals-complete",
       "advanced-patterns",
     ]);
-    expect(result.manifest?.courses.reduce((n, course) => n + course.lessons.length, 0)).toBe(31);
+    expect(result.manifest?.courses.reduce((n, course) => n + course.lessons.length, 0)).toBe(34);
   });
 });
 

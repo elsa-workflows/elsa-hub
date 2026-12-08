@@ -12,12 +12,40 @@ export const ELSA4_PREVIEW_DESCRIPTION =
   "Explore Elsa 4, the next generation of Elsa Workflows for .NET. Read the preview docs, try a local workflow, and contribute to the source.";
 export const ELSA4_PREVIEW_H1 = "Explore the Elsa 4 preview";
 export const ELSA4_PREVIEW_INTRO =
-  "Discover the next generation of Elsa Workflows for .NET. The workflow engine, optional extensions, and Studio visual designer now share one source repository. Read the preview docs, try the documented local setup, or help shape what comes next.";
+  "A modular, open-source .NET foundation for workflows, decisions, and data processing. Explore the architecture, see what is in the preview, and try a documented local workflow. Elsa 3 remains the choice for existing supported production applications.";
 
 export const ELSA4_PREVIEW_DOCS_URL = "https://v4.elsaworkflows.io/";
+export const ELSA4_FIELD_GUIDE_URL = "https://elsafoundation.dev/";
+export const ELSA4_FIELD_GUIDE_DESCRIPTION =
+  "Explore the illustrated architecture overview, interactive kernel study, and field notes. The guide distinguishes implemented preview capabilities from work in progress and proposed directions; the kernel study is prototype-backed, not a product delivery commitment.";
+export const ELSA4_ARCHITECTURE_PILLARS = [
+  {
+    title: "Clearer boundaries",
+    description: "Separate workflow authoring from execution, and keep infrastructure behind focused domain contracts.",
+  },
+  {
+    title: "More deliberate data",
+    description: "Give authored documents, stored values, continuation state, and diagnostic history explicit, distinct responsibilities.",
+  },
+  {
+    title: "Capabilities you choose",
+    description: "Compose the features and providers a host needs, with explicit rules for replacing defaults and contributing extensions.",
+  },
+] as const;
+export const ELSA4_EXECUTION_MODELS = [
+  { title: "Native workflows", status: "Preview", description: "Flowcharts and sequences built from activities and control flow. State machine support is a future direction." },
+  { title: "BPMN processes", status: "Preview", description: "Processes expressed through BPMN events, tasks, and gateways, with model-owned execution semantics." },
+  { title: "Business rules", status: "Preview", description: "Finite rule execution for reusable business decisions, distinct from long-running workflow orchestration." },
+  { title: "Data processing", status: "Preview", description: "Bounded ETL journeys for extracting, transforming, and loading data, with their own execution semantics." },
+  { title: "AI agents", status: "Proposed", description: "Current AI collaboration uses native workflows. A dedicated agent execution model is proposed; its semantics and integration remain to be defined." },
+] as const;
+export const ELSA4_EXECUTION_SCOPE =
+  "The four preview models share durable infrastructure, not identical features, connectors, or production qualification. Broader acceptance and some operator capabilities remain open.";
+export const ELSA4_PUBLICATION_DESCRIPTION =
+  "Design owns drafts, versions, validation, and layouts. Publishing produces an executable artifact; Runtime executes that artifact without loading its authoring history. A running execution stays pinned to its published artifact, while recorded diagnostics remain separate from continuation state.";
 export const ELSA4_FOUNDATION_SOURCE_URL = "https://github.com/elsa-workflows/elsa-foundation";
 export const ELSA4_STUDIO_SOURCE_URL =
-  "https://github.com/elsa-workflows/elsa-foundation/blob/main/Studio/README.md";
+  "https://github.com/elsa-workflows/elsa-foundation/blob/main/studio/README.md";
 
 export const ELSA4_PREVIEW_SECTIONS = [
   {
@@ -123,6 +151,12 @@ export function buildElsa4PreviewBody(): string {
       </li>`,
   ).join("");
   const notes = ELSA4_PREVIEW_NOTES.map((note) => `<li>${escapeHtml(note)}</li>`).join("");
+  const pillars = ELSA4_ARCHITECTURE_PILLARS.map(({ title, description }) =>
+    `<li><h3>${escapeHtml(title)}</h3><p>${escapeHtml(description)}</p></li>`,
+  ).join("");
+  const models = ELSA4_EXECUTION_MODELS.map(({ title, status, description }) =>
+    `<li><h3>${escapeHtml(title)}</h3><p>${escapeHtml(status)}</p><p>${escapeHtml(description)}</p></li>`,
+  ).join("");
 
   return `<main data-prerendered="true">
   <p>Source development preview</p>
@@ -130,6 +164,23 @@ export function buildElsa4PreviewBody(): string {
   <p>${escapeHtml(ELSA4_PREVIEW_INTRO)}</p>
   <p><a href="${escapeHtml(ELSA4_PREVIEW_DOCS_URL)}" target="_blank" rel="noopener noreferrer">Read the Elsa 4 preview docs</a>
   <a href="${escapeHtml(ELSA4_FOUNDATION_SOURCE_URL)}" target="_blank" rel="noopener noreferrer">View Foundation source</a></p>
+  <section>
+    <h2>Elsa 4 illustrated field guide</h2>
+    <p>${escapeHtml(ELSA4_FIELD_GUIDE_DESCRIPTION)}</p>
+    <a href="${escapeHtml(ELSA4_FIELD_GUIDE_URL)}" target="_blank" rel="noopener noreferrer">Explore the field guide</a>
+  </section>
+  <section>
+    <h2>Why Elsa 4?</h2>
+    <p>Keep the strengths of Elsa 3 while giving each responsibility a clearer home.</p>
+    <ul>${pillars}</ul>
+    <h3>A published artifact is the boundary</h3>
+    <p>${escapeHtml(ELSA4_PUBLICATION_DESCRIPTION)}</p>
+  </section>
+  <section>
+    <h2>Choose the model that fits the work</h2>
+    <ul>${models}</ul>
+    <p>${escapeHtml(ELSA4_EXECUTION_SCOPE)}</p>
+  </section>
   <section>
     <h2>What the preview covers</h2>
     <ul>${sections}

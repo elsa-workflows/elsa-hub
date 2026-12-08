@@ -113,7 +113,7 @@ export function createControlFetch(
         try {
           parsed = JSON.parse(text);
         } catch {
-          return { ok: false, kind: "updating" };
+          return { ok: false, kind: "updating", status: res.status };
         }
       }
       if (res.status === 401) {
@@ -122,23 +122,25 @@ export function createControlFetch(
           return {
             ok: false,
             kind: "unauthorized",
+            status: res.status,
             code: problem.code,
             staleSession: problem.staleSession,
           };
         }
-        return { ok: false, kind: "updating" };
+        return { ok: false, kind: "updating", status: res.status };
       }
       if (res.status === 503 || res.status >= 500) {
-        return { ok: false, kind: "updating" };
+        return { ok: false, kind: "updating", status: res.status };
       }
-      if (res.status === 403) return { ok: false, kind: "forbidden" };
-      if (res.status === 404) return { ok: false, kind: "not_found" };
+      if (res.status === 403) return { ok: false, kind: "forbidden", status: res.status };
+      if (res.status === 404) return { ok: false, kind: "not_found", status: res.status };
       const problem = problemFrom(parsed);
       if (res.status >= 400) logControlProblem(res.status, call.action, problem?.code);
       if (problem?.code === CLOUD_LIMIT_CODE) {
         return {
           ok: false,
           kind: "limit",
+          status: res.status,
           code: CLOUD_LIMIT_CODE,
           currentInstances: problem.currentInstances,
           maxInstances: problem.maxInstances,
@@ -148,7 +150,7 @@ export function createControlFetch(
         return { ok: false, kind: "invalid", code: problem?.code, status: res.status };
       }
       if (res.status < 200 || res.status >= 300) {
-        return { ok: false, kind: "updating" };
+        return { ok: false, kind: "updating", status: res.status };
       }
       return {
         ok: true,
@@ -327,12 +329,14 @@ export function normalizeEngineSummary(value: unknown): CloudEngineSummary | nul
   const name = asString(record.name);
   const slug = asString(record.slug);
   if (!isGuid(id) || !name || !slug) return null;
+  const lastOperation = normalizeLastOperation(record.lastOperation);
   return {
     id,
     name,
     slug,
     status: asString(record.observedLifecycle) ?? asString(record.status) ?? "Unknown",
     release: releaseFrom(record),
+    ...(lastOperation ? { lastOperation } : {}),
   };
 }
 
@@ -673,7 +677,6 @@ export function normalizeStudioHandoff(body: unknown): CloudStudioHandoff | null
   return { token, tokenType, audience, redirectUri, issuedAt, expiresAt };
 }
 
-
 export type NormalizeKind =
   | "compatibility"
   | "bootstrap"
@@ -724,7 +727,6 @@ export function missingNormalizedField(kind: NormalizeKind, body: unknown): stri
   }
   if (kind === "onboardingOptions") {
     if (!record) return "body";
-    if (!record.launchProfile) return "launchProfile";
     return "launchProfile";
   }
   if (kind === "acceptedCreate") {

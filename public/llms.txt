@@ -18,7 +18,7 @@
 - [Distributions](/elsa-plus/distributions): What an Elsa distribution is: a packaged, versioned assembly of Elsa Workflows from a named provider.
 - [Runtime Builder](/elsa-plus/runtime-builder): Preview tool to compose an Elsa runtime and preview a Docker deployment bundle.
 - [Cloud services](/elsa-plus/cloud-services): Managed Elsa hosting providers.
-- [Training](/elsa-plus/training): Elsa training programs.
+- [Training](/elsa-plus/training): Elsa Academy commercial page: team packs, private workshops, and a path into the course catalog.
 - [Academy](/academy): Self-paced Elsa 3 courses, preview lessons, and the Solo Bundle.
 - [Resources](/resources): Documentation, samples, community content, and governance links.
 - [Community content](/resources/community-content): Articles, videos, and demos from the Elsa community.

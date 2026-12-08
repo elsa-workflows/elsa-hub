@@ -34,6 +34,7 @@ import {
   type RadarLocationRow,
 } from "@/hooks/useRadarLocations";
 import { STREET_ADDRESS_CITY_MESSAGE, looksLikeStreetAddress } from "@/lib/radarLocations";
+import { AdminRadarAdoption } from "@/components/radar/AdminRadarAdoption";
 
 const REGIONS = [
   "Europe", "North America", "South America", "Asia", "Africa", "Oceania",
@@ -457,6 +458,8 @@ export default function AdminRadarLocations() {
           </TableBody>
         </Table>
       </div>
+
+      <AdminRadarAdoption />
 
       {/* Add / Edit dialog */}
 

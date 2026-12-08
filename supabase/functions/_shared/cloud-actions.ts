@@ -419,10 +419,6 @@ async function callControl(
   }
 }
 
-function controlStatusOf(result: ControlResult): number | undefined {
-  return result.status;
-}
-
 function respond(
   controlStatus: number | undefined,
   action: string,
@@ -475,7 +471,7 @@ export async function dispatchCloudAction(
   }
 
   const result = await callControl(ctx, request.action, request);
-  const controlStatus = controlStatusOf(result);
+  const controlStatus = result.status;
   const action = request.action;
   if (!result.ok) {
     if (action === "linkCloudAccount") return finish(controlStatus, action, accountLinkFailure(result));

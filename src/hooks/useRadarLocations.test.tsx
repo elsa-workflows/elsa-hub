@@ -4,13 +4,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
 import type { RadarLocationRow } from "@/lib/radarLocations";
 
-const { from, resolveQuery } = vi.hoisted(() => {
+const { from, rpc, resolveQuery } = vi.hoisted(() => {
   let result: { data: RadarLocationRow[] | null; error: { message: string } | null } = {
     data: [],
     error: null,
   };
   const chain = {
-    select: () => chain,
+    select: vi.fn(() => chain),
     eq: (...args: unknown[]) => {
       chain.eqCalls.push(args);
       return chain;
@@ -20,6 +20,7 @@ const { from, resolveQuery } = vi.hoisted(() => {
     eqCalls: [] as unknown[][],
   };
   return {
+    rpc: vi.fn(() => Promise.resolve({data:null,error:{code:"PGRST202",message:"Not yet installed"}})),
     from: vi.fn(() => chain),
     resolveQuery: (next: typeof result) => {
       result = next;
@@ -29,7 +30,7 @@ const { from, resolveQuery } = vi.hoisted(() => {
 });
 
 vi.mock("@/integrations/supabase/client", () => ({
-  supabase: { from },
+  supabase: { from, rpc },
 }));
 
 import { useRadarLocations } from "./useRadarLocations";
@@ -82,6 +83,11 @@ describe("useRadarLocations", () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     expect(from).toHaveBeenCalledWith("radar_locations");
+    expect(rpc).toHaveBeenCalledWith("radar_public_locations", undefined);
+    const selected = from.mock.results[0]?.value.select.mock.calls[0]?.[0] as string;
+    expect(selected).not.toContain("submitted_contact_email");
+    expect(selected).not.toContain("verification_token");
+    expect(selected).not.toBe("*");
     const chain = from.mock.results[0]?.value as { eqCalls: unknown[][] };
     expect(chain.eqCalls).toContainEqual(["status", "approved"]);
   });

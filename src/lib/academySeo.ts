@@ -1,6 +1,6 @@
 import { ACADEMY_PATH, type Course, type LessonSummary } from "@/lib/academy";
 
-export const ACADEMY_TITLE = "Academy | Elsa Workflows";
+export const ACADEMY_TITLE = "Elsa Academy | Elsa Workflows";
 export const ACADEMY_DESCRIPTION =
   "Browse published Elsa Academy courses, preview free lessons, and continue the ones you already own.";
 
