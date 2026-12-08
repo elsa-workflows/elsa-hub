@@ -1,0 +1,37 @@
+-- Disposable fixtures only. Never run this file on a connected database.
+CREATE ROLE anon NOLOGIN;
+CREATE ROLE authenticated NOLOGIN;
+CREATE ROLE service_role NOLOGIN BYPASSRLS;
+CREATE SCHEMA auth;
+GRANT USAGE ON SCHEMA public,auth TO anon,authenticated,service_role;
+CREATE TABLE auth.users(id uuid PRIMARY KEY,email text);
+CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+CREATE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS $$ SELECT coalesce(nullif(current_setting('request.jwt.claims',true),'')::jsonb,'{}'::jsonb) $$;
+CREATE TABLE public.organizations(id uuid PRIMARY KEY,name text NOT NULL,slug text UNIQUE NOT NULL);
+GRANT SELECT ON public.organizations TO authenticated;
+CREATE TABLE public.organization_members(organization_id uuid,user_id uuid,role text);
+GRANT SELECT ON public.organization_members TO authenticated;
+CREATE TABLE public.platform_admins(user_id uuid);
+CREATE FUNCTION public.is_org_admin(p_org_id uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$ SELECT EXISTS(SELECT 1 FROM organization_members WHERE organization_id=p_org_id AND user_id=auth.uid() AND role IN ('owner','admin')) $$;
+CREATE FUNCTION public.is_org_member(p_org_id uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$ SELECT EXISTS(SELECT 1 FROM organization_members WHERE organization_id=p_org_id AND user_id=auth.uid()) $$;
+ALTER TABLE public.organization_members ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Org members can view their team" ON public.organization_members FOR SELECT TO authenticated USING(public.is_org_member(organization_id));
+CREATE FUNCTION public.is_platform_admin() RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$ SELECT EXISTS(SELECT 1 FROM platform_admins WHERE user_id=auth.uid()) $$;
+CREATE TYPE public.radar_region AS ENUM('Europe','North America','South America','Asia','Africa','Oceania');
+CREATE TABLE public.radar_locations(id uuid PRIMARY KEY,latitude numeric,longitude numeric,city text,country text,region public.radar_region,anonymous boolean,weight numeric,company_name text,company_logo_url text,website_url text,industry text,description text,using_since integer,sort_order integer,status text,submitted_at timestamptz,submitted_by uuid,submitted_contact_email text,verification_token text);
+GRANT SELECT ON public.radar_locations TO anon,authenticated;
+GRANT ALL ON public.radar_locations TO service_role;
+ALTER TABLE public.radar_locations ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Public can view approved radar locations" ON public.radar_locations FOR SELECT USING(status='approved');
+CREATE POLICY "Platform admins can view all radar locations" ON public.radar_locations FOR SELECT TO authenticated USING(public.is_platform_admin());
+CREATE FUNCTION public.assert_true(ok boolean,label text) RETURNS void LANGUAGE plpgsql AS $$ BEGIN IF ok IS DISTINCT FROM true THEN RAISE EXCEPTION 'FAIL: %',label; END IF; END $$;
+CREATE FUNCTION public.expect_error(statement text,label text) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE failed boolean:=false;
+BEGIN BEGIN EXECUTE statement; EXCEPTION WHEN others THEN failed:=true; END; IF NOT failed THEN RAISE EXCEPTION 'FAIL: expected rejection: %',label; END IF; END $$;
+INSERT INTO auth.users SELECT ('00000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,'private-'||n||'@example.test' FROM generate_series(1,8)n;
+INSERT INTO public.organizations SELECT ('10000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,'Fixture organization '||n,'fixture-'||n FROM generate_series(1,5)n;
+INSERT INTO public.organization_members SELECT id,'00000000-0000-4000-8000-000000000001','owner' FROM public.organizations;
+INSERT INTO public.organization_members VALUES('10000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002','member'),('10000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000003','admin'),('10000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000004','owner');
+INSERT INTO public.platform_admins VALUES('00000000-0000-4000-8000-000000000005');
+INSERT INTO public.radar_locations(id,latitude,longitude,city,country,region,anonymous,weight,company_name,status,sort_order,submitted_contact_email,verification_token) VALUES('20000000-0000-4000-8000-000000000001',52,4,'Fixture city','Netherlands','Europe',false,1,'Real opted-in fixture','approved',1,'legacy-private@example.test','never-public-token');
+INSERT INTO public.radar_locations(id,latitude,longitude,city,country,region,anonymous,weight,company_name,status,sort_order) VALUES('20000000-0000-4000-8000-000000000002',51,0,'London','United Kingdom','Europe',false,1,'North Claims','approved',2),('20000000-0000-4000-8000-000000000003',47,8,'Ahornweg 4','Switzerland','Europe',true,1,NULL,'approved',3);

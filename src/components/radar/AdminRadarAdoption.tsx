@@ -1,0 +1,33 @@
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useIsAdmin } from "@/hooks/useIsAdmin";
+import { useAuth } from "@/contexts/AuthContext";
+import { RADAR_ADOPTION_KEY, useRadarPrivateStories, useRadarReferences } from "@/hooks/useRadarAdoption";
+import { DEPLOYMENT_MODELS, PRODUCTION_STATUSES, radarRpc, type ModeratorContact } from "@/lib/radarAdoption";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+
+export function AdminRadarAdoption() {
+  const { data: admin } = useIsAdmin(); const { user } = useAuth(); const qc = useQueryClient();
+  const stories = useRadarPrivateStories(admin === true); const requests = useRadarReferences(admin === true);
+  const contacts = useQuery({ queryKey:[...RADAR_ADOPTION_KEY,"contacts",user?.id], queryFn: () => radarRpc<ModeratorContact[]>("radar_moderator_contacts"), enabled: admin === true, retry:false });
+  const names = useQuery({ queryKey:[...RADAR_ADOPTION_KEY,"names",user?.id], queryFn: () => radarRpc<{ organization_id: string; organization_name: string }[]>("radar_admin_story_names"), enabled: admin === true, retry:false });
+  const [error,setError] = useState(""); const [busy,setBusy] = useState(false); const [requestEmail,setRequestEmail] = useState<Record<string,string>>({});
+  const act = async (rpc: string,args: Record<string,unknown>) => { setError(""); setBusy(true); try { await radarRpc(rpc,args); setRequestEmail({}); await qc.invalidateQueries({ queryKey: RADAR_ADOPTION_KEY }); } catch(e) { setError(e instanceof Error ? e.message : "Unable to update."); } finally { setBusy(false); } };
+  const showReply = async (id: string) => { setError(""); try { const email = await radarRpc<string | null>("radar_requester_contact",{ p_id:id }); setRequestEmail(p => ({ ...p,[id]:email ?? "No account email available" })); } catch(e) { setError(e instanceof Error ? e.message : "Unable to load reply address."); } };
+  if (!admin) return null;
+  return <section className="space-y-5 border-t border-border pt-8" aria-labelledby="admin-adoption-heading"><h2 id="admin-adoption-heading" className="text-2xl font-semibold">Adoption stories & references</h2><p className="text-sm text-muted-foreground">Check for identifying details, secrets and authorization before approving. Review is not verification or endorsement. Never publish a contact email.</p>
+    {(error || stories.error || requests.error || contacts.error) && <p role="alert" className="text-sm text-destructive">{error || stories.error?.message || requests.error?.message || contacts.error?.message}</p>}
+    {stories.isLoading && <p role="status">Loading submissions…</p>}
+    {!stories.isLoading && !stories.error && !stories.data?.length && <p className="text-sm text-muted-foreground">No adoption submissions.</p>}
+    <div className="space-y-4">{stories.data?.map(s => <article key={s.id} className="rounded-lg border border-border p-4"><div className="flex flex-wrap items-center gap-2"><h3 className="font-medium break-words">{names.data?.find(n => n.organization_id === s.organization_id)?.organization_name ?? `Organization ${s.organization_id}`}</h3><Badge variant="outline">{s.status}</Badge></div><p className="mt-2 text-sm">{s.industry || "Industry not shared"} · {DEPLOYMENT_MODELS[s.deployment_model]} · {PRODUCTION_STATUSES[s.production_status]}</p><p className="mt-2 whitespace-pre-wrap break-words text-sm">{s.use_case}{s.story && `\n${s.story}`}</p><p className="mt-2 text-xs text-muted-foreground">Version: {s.elsa_version || "Not shared"} · Scale: {s.scale || "Not shared"} · Duration: {s.duration || "Not shared"}</p><p className="mt-2 text-xs">Public: {s.consent_public ? "yes" : "no"} · Aggregate: {s.consent_aggregate ? "yes" : "no"} · References: {s.consent_reference ? "yes" : "no"} · Case studies: {s.consent_case_study ? "yes" : "no"}</p>
+      {s.status !== "withdrawn" && <div className="mt-3 flex gap-2"><Button size="sm" disabled={busy || s.status === "approved"} onClick={() => void act("radar_review_story",{ p_id:s.id,p_status:"approved" })}>Approve for opted-in uses</Button><Button size="sm" variant="outline" disabled={busy || s.status === "rejected"} onClick={() => void act("radar_review_story",{ p_id:s.id,p_status:"rejected" })}>Reject / unpublish</Button></div>}
+    </article>)}</div>
+    <h3 className="text-lg font-semibold">Private reference requests</h3><p className="text-sm text-muted-foreground">Manually ask both parties before sharing details or introducing them. Reference and case-study consent are independent; willingness is not an agreement to participate.</p>
+    {!requests.error && !requests.data?.length && <p className="text-sm text-muted-foreground">No reference requests.</p>}
+    {requests.data?.map(r => <article key={r.id} className="space-y-3 rounded-lg border border-border p-4"><Badge variant="outline">{r.status}</Badge><p className="text-sm">{r.industry || "Any industry"} · {DEPLOYMENT_MODELS[r.deployment_model]} · {PRODUCTION_STATUSES[r.production_status]}</p><p className="break-words text-sm">{r.message}</p>{r.status !== "withdrawn" && <>{requestEmail[r.id] && <p className="break-all text-sm">Private reply address: {requestEmail[r.id]}</p>}<div className="flex flex-wrap gap-2"><Button variant="outline" size="sm" onClick={() => void showReply(r.id)}>Show private reply address</Button><Button variant="outline" size="sm" disabled={busy || r.status === "reviewed"} onClick={() => void act("radar_close_reference",{p_id:r.id,p_status:"reviewed"})}>Mark reviewed</Button><Button variant="outline" size="sm" disabled={busy || r.status === "closed"} onClick={() => void act("radar_close_reference",{p_id:r.id,p_status:"closed"})}>Close request</Button></div></>}</article>)}
+    <h3 className="text-lg font-semibold">Current private contact opt-ins</h3>
+    <p className="text-sm text-muted-foreground">Refresh consent before contacting anyone. Withdrawal removes them from this list.</p><Button variant="outline" size="sm" onClick={() => void contacts.refetch()}>Refresh consent</Button>
+    {contacts.data?.map(c => <div key={c.story_id} className="border-b border-border py-3 text-sm"><p className="font-medium">{c.organization_name}</p><p className="break-all">{c.contact_email}</p><p className="text-muted-foreground">{c.reference_calls ? "Reference calls" : ""}{c.reference_calls && c.case_studies ? " · " : ""}{c.case_studies ? "Case-study discussions" : ""}</p></div>)}
+  </section>;
+}

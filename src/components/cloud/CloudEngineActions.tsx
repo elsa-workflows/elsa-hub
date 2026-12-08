@@ -1,4 +1,5 @@
 import { useState, type MouseEvent } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -24,8 +25,11 @@ import {
   CLOUD_APPLY_RELEASE,
   CLOUD_DELETE_CONFIRM,
   CLOUD_DELETE_ENGINE,
-  CLOUD_DELETE_START_ERROR,
+  CLOUD_DELETE_CONFIRMATION_INVALID_CODE,
   CLOUD_OPEN_STUDIO,
+  cloudActionErrorLine,
+  type CloudActionKind,
+  cloudDeletingToast,
   CLOUD_RESTART,
   CLOUD_RESTART_CONFIRM,
   CLOUD_STRUCTURED_LOGS,
@@ -34,22 +38,32 @@ import {
   type CloudEngineOverview,
 } from "@/lib/cloudClient";
 import { cn } from "@/lib/utils";
+import { CLOUD_DELETE_START_FALLBACK } from "@/lib/cloudClient/signedCopy";
 
-function resultError(result: unknown): string | null {
-  if (!result || typeof result !== "object" || !("ok" in result) || result.ok) {
-    return null;
-  }
-  if ("error" in result && typeof result.error === "string" && result.error) {
-    return result.error;
-  }
-  return "That action could not be completed.";
+function resultError(result: unknown, kind: CloudActionKind = "other"): string | null {
+  return cloudActionErrorLine(result, kind);
+}
+
+function hasDeleteConfirmation(
+  result: unknown,
+): result is { ok: true; confirmation: CloudDeleteConfirmation } {
+  if (!result || typeof result !== "object" || !("ok" in result) || result.ok !== true) return false;
+  if (!("confirmation" in result)) return false;
+  const confirmation = (result as { confirmation: unknown }).confirmation;
+  return Boolean(
+    confirmation &&
+      typeof confirmation === "object" &&
+      "id" in confirmation &&
+      typeof (confirmation as { id: unknown }).id === "string",
+  );
+}
+
+function isCode(result: unknown, code: string): boolean {
+  return Boolean(result && typeof result === "object" && "code" in result && result.code === code);
 }
 
 function deleteStartError(result: unknown): string | null {
-  if (!result || typeof result !== "object" || !("ok" in result) || result.ok) {
-    return null;
-  }
-  return CLOUD_DELETE_START_ERROR;
+  return cloudActionErrorLine(result, "delete");
 }
 
 export function CloudEngineActions({
@@ -100,7 +114,11 @@ export function CloudEngineActions({
   const [restartError, setRestartError] = useState<string | null>(null);
   const [applyError, setApplyError] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deleteSubmitting, setDeleteSubmitting] = useState(false);
+  const deleteBusy = deleting || deleteSubmitting;
   const ifMatch = engine.etag ?? (engine.version !== null ? `"${engine.version}"` : "");
+  if (engine.status === "Deleted") return null;
+
   const canRestart = engine.allowedActions.restart.allowed && !disabled && Boolean(ifMatch);
   const canApply = engine.allowedActions.applyRelease.allowed && !disabled && Boolean(ifMatch) && releases.length > 0;
   const canOpen = engine.allowedActions.open.allowed &&
@@ -112,7 +130,7 @@ export function CloudEngineActions({
     event.preventDefault();
     if (!canRestart) return;
     setRestartError(null);
-    const error = resultError(await onRestart({ idempotencyKey: crypto.randomUUID(), ifMatch }));
+    const error = resultError(await onRestart({ idempotencyKey: crypto.randomUUID(), ifMatch }), "restart");
     if (error) {
       setRestartError(error);
       return;
@@ -128,7 +146,7 @@ export function CloudEngineActions({
       version: selectedRelease,
       idempotencyKey: crypto.randomUUID(),
       ifMatch,
-    }));
+    }), "apply");
     if (error) {
       setApplyError(error);
       return;
@@ -137,35 +155,61 @@ export function CloudEngineActions({
   }
 
   async function startDelete() {
-    if (!canDelete) return;
+    if (!canDelete || deleteBusy) return;
     setDeleteError(null);
     setConfirmation(null);
     setDeleteOpen(true);
-    const result = await onConfirmDelete();
+    const error = await loadConfirmation();
+    if (error) setDeleteError(error);
+  }
+
+  // Fetches a delete confirmation and stores it; returns the error line to show, if any.
+  async function loadConfirmation(): Promise<string | null> {
+    let result: unknown;
+    try {
+      result = await onConfirmDelete();
+    } catch {
+      // A rejected request must still explain why Confirm is unavailable.
+      return CLOUD_DELETE_START_FALLBACK;
+    }
     const error = deleteStartError(result);
-    if (error) {
-      setDeleteError(error);
-      return;
-    }
-    if (result && typeof result === "object" && "ok" in result && result.ok && "confirmation" in result) {
-      setConfirmation((result as { confirmation: CloudDeleteConfirmation }).confirmation);
-    }
+    if (error) return error;
+    if (hasDeleteConfirmation(result)) setConfirmation(result.confirmation);
+    return null;
   }
 
   async function finishDelete(event: MouseEvent) {
     event.preventDefault();
-    if (!confirmation || !canDelete) return;
+    if (!confirmation || !canDelete || deleteSubmitting) return;
     setDeleteError(null);
-    const error = deleteStartError(await onDelete({
-      deleteConfirmationId: confirmation.id,
-      idempotencyKey: crypto.randomUUID(),
-      ifMatch,
-    }));
+    setDeleteSubmitting(true);
+    let result: unknown;
+    try {
+      result = await onDelete({
+        deleteConfirmationId: confirmation.id,
+        idempotencyKey: crypto.randomUUID(),
+        ifMatch,
+      });
+    } catch {
+      result = { ok: false };
+    } finally {
+      setDeleteSubmitting(false);
+    }
+    const error = deleteStartError(result);
     if (error) {
       setDeleteError(error);
+      if (isCode(result, CLOUD_DELETE_CONFIRMATION_INVALID_CODE)) {
+        // The confirmation expired: drop it and fetch a fresh one so the next
+        // Delete press works without a page reload.
+        setConfirmation(null);
+        const refreshError = await loadConfirmation();
+        if (refreshError) setDeleteError(refreshError);
+      }
       return;
     }
+    toast.message(cloudDeletingToast(engine.name));
     setDeleteOpen(false);
+    setConfirmation(null);
   }
 
   async function openStudio() {
@@ -224,7 +268,7 @@ export function CloudEngineActions({
       <Button
         variant="destructive"
         className={cn(CLOUD_TAP_TARGET)}
-        disabled={!canDelete || deleting}
+        disabled={!canDelete || deleteBusy}
         onClick={() => void startDelete()}
       >
         {CLOUD_DELETE_ENGINE}
@@ -292,7 +336,7 @@ export function CloudEngineActions({
       <AlertDialog
         open={deleteOpen}
         onOpenChange={(open) => {
-          if (!open && deleting) return;
+          if (!open && deleteBusy) return;
           setDeleteOpen(open);
           if (!open) {
             setDeleteError(null);
@@ -309,10 +353,10 @@ export function CloudEngineActions({
             {deleteError && <AlertDialogDescription>{deleteError}</AlertDialogDescription>}
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className={CLOUD_TAP_TARGET} disabled={deleting}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel className={CLOUD_TAP_TARGET} disabled={deleteBusy}>Cancel</AlertDialogCancel>
             <AlertDialogAction
               className={cn(CLOUD_TAP_TARGET, "bg-destructive text-destructive-foreground")}
-              disabled={deleting || !confirmation}
+              disabled={deleteBusy || !confirmation}
               onClick={(event) => void finishDelete(event)}
             >
               {CLOUD_DELETE_ENGINE}

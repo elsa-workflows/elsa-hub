@@ -36,6 +36,13 @@ export function logControlStatus(status: number, action: string | undefined) {
   console.info(`control_status=${status} action=${action ?? "unknown"}`);
 }
 
+// Logs only Control's status and problem code (a fixed Control string), never
+// bodies, tokens or user data.
+export function logControlProblem(status: number, action: string | undefined, code: string | undefined) {
+  const safeCode = code && /^[A-Za-z0-9._-]{1,100}$/.test(code) ? code : "none";
+  console.info(`control_status=${status} action=${action ?? "unknown"} problem_code=${safeCode}`);
+}
+
 export type ControlResult = {
   ok: true;
   status: number;
@@ -45,6 +52,7 @@ export type ControlResult = {
   ok: false;
   kind: "updating" | "forbidden" | "not_found" | "invalid" | "limit" | "unauthorized";
   code?: string;
+  status?: number;
   staleSession?: "hub" | "cloud" | "both";
   currentInstances?: number;
   maxInstances?: number;
@@ -103,6 +111,7 @@ export function createControlFetch(
       if (res.status === 403) return { ok: false, kind: "forbidden" };
       if (res.status === 404) return { ok: false, kind: "not_found" };
       const problem = problemFrom(parsed);
+      if (res.status >= 400) logControlProblem(res.status, call.action, problem?.code);
       if (problem?.code === CLOUD_LIMIT_CODE) {
         return {
           ok: false,
@@ -113,7 +122,7 @@ export function createControlFetch(
         };
       }
       if (res.status === 400 || res.status === 409 || res.status === 412 || res.status === 422 || res.status === 428) {
-        return { ok: false, kind: "invalid", code: problem?.code };
+        return { ok: false, kind: "invalid", code: problem?.code, status: res.status };
       }
       if (res.status < 200 || res.status >= 300) {
         return { ok: false, kind: "updating" };
@@ -295,13 +304,28 @@ export function normalizeEngineSummary(value: unknown): CloudEngineSummary | nul
   const name = asString(record.name);
   const slug = asString(record.slug);
   if (!isGuid(id) || !name || !slug) return null;
+  const lastOperation = normalizeLastOperation(record.lastOperation);
   return {
     id,
     name,
     slug,
     status: asString(record.observedLifecycle) ?? asString(record.status) ?? "Unknown",
     release: releaseFrom(record),
+    ...(lastOperation ? { lastOperation } : {}),
   };
+}
+
+/**
+ * Control's value-free provisioning reason code (#1011). The key is optional
+ * on every payload: when it is missing, null, or not a code-shaped string it
+ * is omitted so existing snapshots keep exactly their current shape.
+ */
+const REASON_CODE_PATTERN = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/;
+
+function reasonCodeField(value: unknown): { reasonCode?: string } {
+  const code = asString(value);
+  if (!code || code.length > 100 || !REASON_CODE_PATTERN.test(code)) return {};
+  return { reasonCode: code };
 }
 
 function actionDecision(value: unknown): CloudEngineActionDecision {
@@ -367,6 +391,7 @@ function normalizeOperationProgress(value: unknown): CloudOperationProgress | nu
     attemptedStep: asString(record.attemptedStep),
     attemptNumber: attemptNumber ?? null,
     attemptStartedAt: asString(record.attemptStartedAt),
+    ...reasonCodeField(record.reasonCode),
   };
 }
 
@@ -396,6 +421,7 @@ function normalizeLastOperation(value: unknown): CloudLastOperation | null {
     state,
     completedAt: asString(record.completedAt),
     failureCode: asString(record.failureCode),
+    ...reasonCodeField(record.reasonCode),
   };
 }
 
@@ -545,6 +571,7 @@ export function normalizeProvisioningProgress(body: unknown): CloudProvisioningP
     attemptStartedAt: asString(record.attemptStartedAt),
     stages,
     activity,
+    ...reasonCodeField(record.reasonCode),
   };
 }
 
@@ -597,7 +624,9 @@ export function normalizeAvailableReleases(body: unknown): CloudAvailableRelease
 export function normalizeDeleteConfirmation(body: unknown): CloudDeleteConfirmation | null {
   const record = asRecord(body);
   if (!record) return null;
-  const id = asString(record.id);
+  // Control serializes ConfirmationId as confirmationId. The id fallback is
+  // temporary for older Hub stubs; remove it once those are gone.
+  const id = asString(record.confirmationId) ?? asString(record.id);
   const expiresAt = asString(record.expiresAt);
   if (!isGuid(id) || !expiresAt) return null;
   const notice = asRecord(record.billingNotice);

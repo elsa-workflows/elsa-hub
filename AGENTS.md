@@ -2,6 +2,27 @@
 
 Guidance for AI coding agents working in this repository.
 
+## Provider presentation
+
+- Keep directory pricing summaries provider-scoped and optional, and link them to the provider's pricing anchor so one vendor's rates are never implied for the whole marketplace.
+- Keep Runtime first-run examples in a separate presentation data module using catalog image references; local evaluation must not change production catalog or builder configuration.
+
+## Security boundaries
+
+- Radar adoption stories reuse organizations and owner/admin management; private base tables expose only consented, reviewed public RPC projections, and maintainer-only contact access must recheck current consent.
+
+- Organization renaming uses UUID-scoped updates under the existing owner/admin RLS policy and shared creation validation; organization lists use a user-scoped query cache so settings and switchers refresh together.
+- Platform-admin organization renames go through the `admin_rename_organization` RPC (checks `is_platform_admin`, audits the change) rather than widening the organizations UPDATE policy.
+- Stage unapproved data corrections outside `supabase/migrations` and verify against isolated fixtures; apply through the database workflow only in the separately authorized live-data step.
+
+- Work alerts must derive recipients and content from caller-created work logs and verified provider-customer relationships, not request-supplied organization IDs or text.
+- Workspace file locations and ownership are immutable; summarizers must validate workspace paths and download with the caller's Storage permissions to prevent privileged cross-workspace reads.
+- Paid builder generation requires a server-validated, non-anonymous caller; catalog browsing and planning remain public to preserve the exploratory workflow.
+
+## Elsa 4 presentation
+
+- Share Elsa 4 briefing data between the React page and prerender output so preview scope and external architecture references stay aligned.
+
 ## PR reviewers
 
 - Before opening a PR, read `.github/reviewers.md` and request exactly one live advisory reviewer from the list once the PR is open. If it declines or skips, request another live one.

@@ -144,6 +144,10 @@ export const CLOUD_ACCOUNT_LINK_CONFLICT_CODE = "account_already_linked" as cons
 export const CLOUD_ACCOUNT_LINK_HAS_ENGINES_CODE = "hub_account_has_engines" as const;
 export const CLOUD_ACCOUNT_LINK_HAS_STATE_CODE = "hub_account_has_state" as const;
 
+export const CLOUD_DELETE_IN_PROGRESS_CODE = "delete_in_progress" as const;
+export const CLOUD_DELETE_CONFIRMATION_INVALID_CODE = "delete_confirmation_invalid" as const;
+export const CLOUD_CHANGED_SINCE_READ_CODE = "changed_since_read" as const;
+
 export const CLOUD_ACCOUNT_LINK_ALREADY =
   "This Hub account is already linked to this Elsa Cloud account.";
 export const CLOUD_ACCOUNT_LINK_SESSIONS =
@@ -282,11 +286,15 @@ export type CloudBffErrorCode =
   | typeof CLOUD_ACCOUNT_LINK_CLOUD_MISSING_CODE
   | typeof CLOUD_ACCOUNT_LINK_CONFLICT_CODE
   | typeof CLOUD_ACCOUNT_LINK_HAS_ENGINES_CODE
-  | typeof CLOUD_ACCOUNT_LINK_HAS_STATE_CODE;
+  | typeof CLOUD_ACCOUNT_LINK_HAS_STATE_CODE
+  | typeof CLOUD_DELETE_IN_PROGRESS_CODE
+  | typeof CLOUD_DELETE_CONFIRMATION_INVALID_CODE
+  | typeof CLOUD_CHANGED_SINCE_READ_CODE;
 
 export type CloudBffClientError = {
   ok: false;
-  code: CloudBffErrorCode;
+  // Known Hub codes, or a Control problem code passed through (#227).
+  code: CloudBffErrorCode | string;
   error: string;
   currentInstances?: number;
   maxInstances?: number;
@@ -309,6 +317,8 @@ export type CloudEngineSummary = {
   slug: string;
   status: string;
   release: string | null;
+  /** Present when Control sends lastOperation on the list item. */
+  lastOperation?: CloudLastOperation | null;
 };
 
 export type CloudEngineActionDecision = {
@@ -321,6 +331,8 @@ export type CloudLastOperation = {
   state: string;
   completedAt: string | null;
   failureCode: string | null;
+  /** Value-free provisioning reason code (#1011). Optional; omitted when Control sends none. */
+  reasonCode?: string;
 };
 
 export type CloudOperationProgress = {
@@ -328,6 +340,8 @@ export type CloudOperationProgress = {
   attemptedStep: string | null;
   attemptNumber: number | null;
   attemptStartedAt: string | null;
+  /** Value-free provisioning reason code (#1011). Optional; omitted when Control sends none. */
+  reasonCode?: string;
 };
 
 export type CloudEngineOverview = CloudEngineSummary & {
@@ -430,6 +444,8 @@ export type CloudProvisioningProgress = {
   attemptStartedAt?: string | null;
   stages: CloudProvisioningStage[];
   activity?: CloudProvisioningActivity[];
+  /** Value-free provisioning reason code (#1011). Optional; omitted when Control sends none. */
+  reasonCode?: string;
 };
 
 export type CloudActivityItem = {

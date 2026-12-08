@@ -16,18 +16,33 @@ import { CloudUpdatingState } from "@/components/cloud/CloudUpdatingState";
 import { cloudEngineStatusLabel, cloudEngineStatusVariant } from "@/components/cloud/engineStatus";
 import {
   forgetControlDeletionState,
+  isControlAcceptedDeletionRecord,
+  readDeletionHistory,
   removeDeletionHistoryRecord,
   upsertDeletionHistoryRecord,
   upsertSubmittingDeletionRecord,
 } from "@/lib/cloud/deletionHistoryStore";
+import { useCloudBilling } from "@/hooks/useCloudBilling";
 import { useCloudCompatibility } from "@/hooks/useCloudCompatibility";
 import { useCloudEngineLifecycle } from "@/hooks/useCloudEngineLifecycle";
 import { useCloudEngineOverview } from "@/hooks/useCloudEngineOverview";
 import { useCloudOrganizationLinkView } from "@/hooks/useCloudOrganizationLink";
 import { useOrganizations } from "@/hooks/useOrganizations";
 import { deletionCompletedAt, isCloudTerminalOperationState, isCloudUpdating, isHubOrgAdmin } from "@/lib/cloud";
-import { CLOUD_LINK_CHECK_ERROR, CLOUD_PAGE_TITLE } from "@/lib/cloudClient";
+import { overviewReasonCopy } from "@/lib/cloud/reasonCopy";
+import { shouldHideHealth, cloudHealthLabel } from "@/lib/cloud/enginePresentation";
+import { isCloudSignedCopyEnabled } from "@/lib/cloudClient/signedCopyFlag";
+import { cloudEngineDeletedToast } from "@/lib/cloudClient/signedCopy";
+import { CloudDeletedEngineCard } from "@/components/cloud/CloudDeletedEngineCard";
+import { toast } from "sonner";
+import {
+  CLOUD_DELETE_CONFIRMATION_INVALID_CODE,
+  CLOUD_DELETE_IN_PROGRESS_CODE,
+  CLOUD_LINK_CHECK_ERROR,
+  CLOUD_PAGE_TITLE,
+} from "@/lib/cloudClient";
 import { useCloudConsolePaths } from "@/lib/cloudPaths";
+import { useEffect, useRef, useState } from "react";
 
 export default function CloudEngineOverviewPage() {
   const { engineId, slug } = useParams<{ engineId: string; slug?: string }>();
@@ -49,6 +64,7 @@ export default function CloudEngineOverviewPage() {
     selectWorkspace,
     selectedWorkspace,
   } = useCloudEngineOverview(engineId);
+  const billing = useCloudBilling();
   const compatibility = useCloudCompatibility();
   const orgLink = useCloudOrganizationLinkView(hubOrganizationId, isHubOrgAdmin(currentOrg?.role));
   const showConsole = orgLink.kind === "idle" || orgLink.kind === "linked";
@@ -78,16 +94,82 @@ export default function CloudEngineOverviewPage() {
     || engine.activeOperation?.state === "RecoveryRequired"
     || lifecycle.progress
   ));
-  const overviewReason = engine
-    && !showTimeline
-    && engine.unavailableReason
-    && engine.unavailableReasonCode !== "not-authorized"
-    ? engine.unavailableReason
+  const signedEnabled = isCloudSignedCopyEnabled();
+  const isDeletedEngine = engine?.status === "Deleted";
+  const overviewReason = engine && !isDeletedEngine && !showTimeline
+    ? overviewReasonCopy(engine, lifecycle.progress)
     : null;
+
+  const [trackingDelete, setTrackingDelete] = useState(false);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  async function trackDelete(
+    accepted: { operation: { id: string; acceptedAt?: string | null } },
+    tracked: { workspaceId: string; engine: NonNullable<typeof engine> } | null,
+  ) {
+    try {
+      const terminal = await lifecycle.pollDeleteOperation(accepted.operation.id);
+      if (tracked && terminal.ok && "operation" in terminal) {
+        upsertDeletionHistoryRecord(tracked.workspaceId, {
+          phase: "tracking",
+          instanceId: tracked.engine.id,
+          instanceName: tracked.engine.name,
+          operationId: terminal.operation.id ?? accepted.operation.id,
+          acceptedAt: accepted.operation.acceptedAt ?? terminal.operation.acceptedAt,
+          completedAt: deletionCompletedAt(terminal.operation, tracked.engine.lastOperation),
+          state: terminal.operation.state,
+          lastOperation: terminal.operation,
+        });
+      } else if (tracked) {
+        forgetControlDeletionState(tracked.workspaceId, tracked.engine.id);
+      }
+      if (terminal.ok && "operation" in terminal && isCloudTerminalOperationState(terminal.operation.state)) {
+        if (terminal.operation.state === "Succeeded") {
+          // Toast whenever the app is still running; do not gate it on the page staying mounted.
+          toast.success(cloudEngineDeletedToast(tracked?.engine.name ?? engine?.name));
+          if (mounted.current) navigate(home);
+        }
+      }
+    } catch {
+      if (tracked) forgetControlDeletionState(tracked.workspaceId, tracked.engine.id);
+    } finally {
+      if (mounted.current) setTrackingDelete(false);
+    }
+  }
+
+  function trackedDeleteRecord() {
+    if (!workspaceId || !engine) return undefined;
+    return readDeletionHistory(workspaceId).find((record) =>
+      record.instanceId === engine.id &&
+      isControlAcceptedDeletionRecord(record) &&
+      !(record.state && isCloudTerminalOperationState(record.state))
+    );
+  }
+
+  // Control's delete-confirmation-invalid means either "already being deleted"
+  // or "confirmation expired". Decide from the engine state we have, refetching
+  // the overview once when that state does not already show a delete.
+  async function confirmationInvalidMeansDeleting(hadTrackedDelete: boolean): Promise<boolean> {
+    if (hadTrackedDelete || trackingDelete || isDeletingEngine(engine)) return true;
+    try {
+      const refreshed = await refetch();
+      if (hasOverviewEngine(refreshed)) return isDeletingEngine(refreshed.engine);
+    } catch {
+      // A failed refetch falls back to the expired-confirmation line.
+    }
+    return false;
+  }
 
   async function handleDelete(
     input: { deleteConfirmationId: string; idempotencyKey: string; ifMatch: string },
   ) {
+    const priorTracked = trackedDeleteRecord();
     if (workspaceId && engine) {
       upsertSubmittingDeletionRecord(workspaceId, {
         instanceId: engine.id,
@@ -96,7 +178,16 @@ export default function CloudEngineOverviewPage() {
     }
     const accepted = await lifecycle.deleteEngine(input);
     if (isCloudUpdating(accepted) || !accepted.ok || !("operation" in accepted)) {
-      if (workspaceId && engine) removeDeletionHistoryRecord(workspaceId, engine.id);
+      if (workspaceId && engine) {
+        removeDeletionHistoryRecord(workspaceId, engine.id);
+        // A refused start must not drop a delete Control already accepted.
+        if (priorTracked) upsertDeletionHistoryRecord(workspaceId, priorTracked);
+      }
+      if (!accepted.ok && "code" in accepted && accepted.code === CLOUD_DELETE_CONFIRMATION_INVALID_CODE) {
+        if (await confirmationInvalidMeansDeleting(Boolean(priorTracked))) {
+          return { ...accepted, code: CLOUD_DELETE_IN_PROGRESS_CODE };
+        }
+      }
       return accepted;
     }
     if (workspaceId && engine) {
@@ -111,26 +202,12 @@ export default function CloudEngineOverviewPage() {
         lastOperation: accepted.operation,
       });
     }
-    const terminal = await lifecycle.pollDeleteOperation(accepted.operation.id);
-    if (workspaceId && engine && terminal.ok && "operation" in terminal) {
-      upsertDeletionHistoryRecord(workspaceId, {
-        phase: "tracking",
-        instanceId: engine.id,
-        instanceName: engine.name,
-        operationId: terminal.operation.id ?? accepted.operation.id,
-        acceptedAt: accepted.operation.acceptedAt ?? terminal.operation.acceptedAt,
-        completedAt: deletionCompletedAt(terminal.operation, engine.lastOperation),
-        state: terminal.operation.state,
-        lastOperation: terminal.operation,
-      });
-    } else if (workspaceId && engine) {
-      forgetControlDeletionState(workspaceId, engine.id);
-    }
-    if (terminal.ok && "operation" in terminal && isCloudTerminalOperationState(terminal.operation.state)) {
-      if (terminal.operation.state === "Succeeded") navigate(home);
-    }
-    // After Control accepts the delete, polling failures are not start failures.
-    return terminal.ok ? terminal : accepted;
+    // Control accepted the delete (202): close the dialog now and follow the
+    // operation in the background. Polling failures are not start failures.
+    setTrackingDelete(true);
+    void Promise.resolve(refetch()).catch(() => undefined);
+    void trackDelete(accepted, workspaceId && engine ? { workspaceId, engine } : null);
+    return accepted;
   }
 
   return (
@@ -198,14 +275,29 @@ export default function CloudEngineOverviewPage() {
             {showConsole && view.kind === "missing" && (
               <p className="text-muted-foreground">This engine could not be found.</p>
             )}
-            {showConsole && view.kind === "ready" && (
+            {showConsole && view.kind === "ready" && view.engine.status === "Deleted" && (
+              <CloudDeletedEngineCard
+                engine={view.engine}
+                homeHref={home}
+                localCompletedAt={workspaceId
+                  ? readDeletionHistory(workspaceId).find((record) => record.instanceId === view.engine.id)?.completedAt
+                  : null}
+                localOperationId={workspaceId
+                  ? readDeletionHistory(workspaceId).find((record) => record.instanceId === view.engine.id)?.operationId
+                  : null}
+                showInvoices={billing.billingAccount === "linked"}
+                invoicesPending={billing.openPortal.isPending}
+                onViewInvoices={() => billing.openPortal.mutate()}
+              />
+            )}
+            {showConsole && view.kind === "ready" && view.engine.status !== "Deleted" && (
               <>
                 <Card>
                   <CardHeader>
                     <CardTitle className="flex flex-wrap items-center gap-3">
                       <span>{view.engine.name}</span>
                       <Badge variant={cloudEngineStatusVariant(view.engine.status, view.engine.activeOperation?.state)}>
-                        {cloudEngineStatusLabel(view.engine.status, view.engine.activeOperation?.state)}
+                        {cloudEngineStatusLabel(view.engine.status, view.engine.activeOperation?.state, view.engine.lastOperation)}
                       </Badge>
                     </CardTitle>
                   </CardHeader>
@@ -213,7 +305,7 @@ export default function CloudEngineOverviewPage() {
                     <div>
                       <p className="text-muted-foreground">Status</p>
                       <p className="font-medium" role="status" aria-live="polite">
-                        {cloudEngineStatusLabel(view.engine.status, view.engine.activeOperation?.state)}
+                        {cloudEngineStatusLabel(view.engine.status, view.engine.activeOperation?.state, view.engine.lastOperation)}
                       </p>
                     </div>
                     <div>
@@ -224,10 +316,14 @@ export default function CloudEngineOverviewPage() {
                       <p className="text-muted-foreground">Slug</p>
                       <p className="font-medium">{view.engine.slug}</p>
                     </div>
-                    <div>
-                      <p className="text-muted-foreground">Health</p>
-                      <p className="font-medium">{view.engine.health}</p>
-                    </div>
+                    {!shouldHideHealth(view.engine.status, view.engine.health) && (
+                      <div>
+                        <p className="text-muted-foreground">Health</p>
+                        <p className="font-medium">
+                          {signedEnabled ? (cloudHealthLabel(view.engine.health) ?? view.engine.health) : view.engine.health}
+                        </p>
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
 
@@ -237,7 +333,7 @@ export default function CloudEngineOverviewPage() {
                   disabled={updating || mutationsPaused}
                   restarting={lifecycle.restarting}
                   applying={lifecycle.applying}
-                  deleting={lifecycle.deleting}
+                  deleting={lifecycle.deleting || trackingDelete}
                   openingStudio={lifecycle.openingStudio}
                   onRestart={lifecycle.restart}
                   onApplyRelease={lifecycle.applyRelease}
@@ -246,7 +342,12 @@ export default function CloudEngineOverviewPage() {
                   onOpenStudio={lifecycle.openStudio}
                 />
 
-                {overviewReason && <p className="text-sm">{overviewReason}</p>}
+                {overviewReason && (
+                  <div className="space-y-2">
+                    <p className="text-sm">{overviewReason.body}</p>
+                    {overviewReason.nextStep ? <p className="text-sm">{overviewReason.nextStep}</p> : null}
+                  </div>
+                )}
                 {showTimeline && (
                   <CloudProvisioningTimeline
                     progress={lifecycle.progress}
@@ -265,4 +366,18 @@ export default function CloudEngineOverviewPage() {
       </>
     </OrgCloudMembershipGate>
   );
+}
+
+type DeleteStateEngine = { status?: string | null; activeOperation?: { action?: string | null } | null };
+
+function isDeletingEngine(engine: DeleteStateEngine | undefined): boolean {
+  if (!engine) return false;
+  return engine.status === "Deleting" || engine.activeOperation?.action === "Delete";
+}
+
+function hasOverviewEngine(value: unknown): value is { ok: true; engine: DeleteStateEngine } {
+  if (!value || typeof value !== "object" || !("ok" in value) || value.ok !== true) return false;
+  if (!("engine" in value)) return false;
+  const engine = (value as { engine: unknown }).engine;
+  return Boolean(engine && typeof engine === "object" && !Array.isArray(engine));
 }

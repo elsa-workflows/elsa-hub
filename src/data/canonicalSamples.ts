@@ -30,7 +30,7 @@ export const PAID_REGISTRY = "valenceruntimeimages.azurecr.io";
 export const PAID_REGISTRY_LOGIN_COMMAND = `docker login ${PAID_REGISTRY}`;
 
 /** Published Community image tag, tracked independently of NuGet. */
-export const ELSA_COMMUNITY_DOCKER_TAG = "3.10.2";
+export const ELSA_COMMUNITY_DOCKER_TAG = "3.10.3";
 
 /** Floating Community minor tag. Moves when a newer patch on this line ships. */
 export const ELSA_COMMUNITY_DOCKER_MINOR_TAG = ELSA_COMMUNITY_DOCKER_TAG.split(".").slice(0, 2).join(".");
@@ -38,7 +38,7 @@ export const ELSA_COMMUNITY_DOCKER_MINOR_TAG = ELSA_COMMUNITY_DOCKER_TAG.split("
 /**
  * Elsa 3 Community images (source-built reference hosts on Docker Hub).
  * elsa-studio-v3 is not listed: at 3.9.0 it ran Elsa.ModularServer.Web (a
- * second full server), not a standalone designer. The 3.10.1 Community
+ * second full server), not a standalone designer. The 3.10.3 Community
  * publish is elsaworkflows/elsa-server-v3 and
  * elsaworkflows/elsa-server-and-studio-v3 only, so the Community path still
  * documents Combined and Server.

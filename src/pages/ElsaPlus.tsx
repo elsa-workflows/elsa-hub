@@ -21,7 +21,7 @@ const servicesAndSupport = [
   {
     title: "Expert Advisory, Engineering & Support",
     description:
-      "Architecture review, workflow design, migration and upgrade assistance, training, and hands-on pairing — scoped and quoted per engagement.",
+      "Architecture reviews, workflow design, migrations, and hands-on pairing through prepaid hourly Service Credit bundles. Compare transparent tier pricing and Retained Advisory options from independent providers.",
     icon: Users,
     href: "/elsa-plus/expert-services",
     note: {
@@ -68,7 +68,7 @@ const runtimeAndOperations = [
 
 const learningAndEnablement = [
   {
-    title: "Training & Academy",
+    title: "Elsa Academy",
     description:
       "Self-paced Elsa 3 training for .NET teams: the Solo Bundle or a Team pack (5 or 10 seats). 25+ seats and private team workshops on request.",
     icon: GraduationCap,

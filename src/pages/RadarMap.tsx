@@ -9,6 +9,8 @@ import { LocationCard } from "@/components/radar/LocationCard";
 import { RadarStats } from "@/components/radar/RadarStats";
 import { RadarFilters } from "@/components/radar/RadarFilters";
 import { AddTeamDialog } from "@/components/radar/AddTeamDialog";
+import { RadarAdoption } from "@/components/radar/RadarAdoption";
+import { RadarStoryDialog } from "@/components/radar/RadarStoryDialog";
 import { type ElsaUsageLocation } from "@/data/elsaUsageLocations";
 import { useRadarLocations } from "@/hooks/useRadarLocations";
 import { isPublicRadarLocation, RADAR_PUBLIC_COPY } from "@/lib/radarLocations";
@@ -20,6 +22,7 @@ export default function RadarMap() {
   const [heatmap, setHeatmap] = useState(false);
   const [selected, setSelected] = useState<ElsaUsageLocation | null>(null);
   const [addOpen, setAddOpen] = useState(false);
+  const [storyOpen, setStoryOpen] = useState(false);
 
   const { data: queried = [] } = useRadarLocations();
   const locations = useMemo(
@@ -96,6 +99,10 @@ export default function RadarMap() {
             <p className="mt-4 text-base leading-relaxed text-slate-600 dark:text-cyan-100/70 sm:mt-5 sm:text-lg">
               {RADAR_PUBLIC_COPY.lede}
             </p>
+            <p className="mt-3 text-sm text-muted-foreground">Map markers do not establish production use. Adoption stories below distinguish production from evaluation.</p>
+            <Button className="mt-5" onClick={() => setStoryOpen(true)}>
+              Share your Elsa story <ArrowUpRight className="ml-1 h-4 w-4" />
+            </Button>
           </motion.header>
 
           {/* Stats */}
@@ -153,6 +160,8 @@ export default function RadarMap() {
             </motion.aside>
           </div>
 
+          <RadarAdoption />
+
           {/* Privacy strip */}
           <div className="mt-10 flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-cyan-400/15 dark:bg-cyan-400/[0.03] dark:shadow-none">
             <Shield className="mt-0.5 h-4 w-4 shrink-0 text-sky-600 dark:text-cyan-300/80" />
@@ -178,26 +187,30 @@ export default function RadarMap() {
                   Join the radar
                 </div>
                 <h2 className="mt-3 text-2xl font-bold tracking-tight text-slate-900 dark:text-cyan-50 md:text-3xl">
-                  Add your team to the map.
+                  Share your Elsa story.
                 </h2>
                 <p className="mt-3 text-[14.5px] leading-relaxed text-slate-600 dark:text-cyan-100/70">
-                  Building something interesting with Elsa? Share a short profile and we'll add you
-                  as a showcase deployment. Anonymous teams stay anonymous — no pressure.
+                  Tell us how your organization uses Elsa. Keep your story private, opt into a
+                  reviewed public profile, or volunteer for independent references — your choice.
                 </p>
               </div>
               <Button
                 size="lg"
-                onClick={() => setAddOpen(true)}
+                onClick={() => setStoryOpen(true)}
                 className="bg-primary text-primary-foreground hover:bg-primary/90"
               >
-                Submit your team
+                Share your Elsa story
                 <ArrowUpRight className="ml-1 h-4 w-4" />
               </Button>
             </div>
+            <Button variant="link" className="mt-4 h-auto p-0" onClick={() => setAddOpen(true)}>
+              Add an opt-in map marker instead
+            </Button>
           </motion.section>
         </div>
 
         <AddTeamDialog open={addOpen} onOpenChange={setAddOpen} />
+        <RadarStoryDialog open={storyOpen} onOpenChange={setStoryOpen} />
       </div>
     </Layout>
   );

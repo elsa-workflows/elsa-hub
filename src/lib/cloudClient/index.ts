@@ -27,6 +27,9 @@ export {
   CLOUD_CREATE_ENGINE,
   CLOUD_DELETE_CONFIRM,
   CLOUD_DELETE_ENGINE,
+  CLOUD_DELETE_CHANGED_SINCE_READ,
+  CLOUD_DELETE_CONFIRMATION_EXPIRED,
+  CLOUD_DELETE_IN_PROGRESS,
   CLOUD_DELETE_START_ERROR,
   CLOUD_EMPTY_MESSAGE,
   CLOUD_ENGINE_NAME_LABEL,
@@ -66,6 +69,7 @@ export {
   CLOUD_UNREACHABLE_HEADING,
   CLOUD_UPDATING_RETRY,
   CLOUD_WORKSPACE_LABEL,
+  cloudDeletingToast,
   cloudEngineCountLabel,
 } from "./copy";
 export { cloudClient } from "./client";
@@ -75,3 +79,12 @@ export {
   hasCloudSetupMarker,
   setCloudSetupMarker,
 } from "./setupMarker";
+export { cloudActionErrorLine, type CloudActionKind } from "./actionError";
+export { isCloudSignedCopyEnabled, setCloudSignedCopyEnabledForTests, CLOUD_SIGNED_COPY_ENV } from "./signedCopyFlag";
+export {
+  CLOUD_LIMIT_MESSAGE_SIGNED,
+  cloudEngineDeletedToast,
+  cloudEngineDeletingToast,
+  previousDeletionsHeading,
+} from "./signedCopy";
+export { cloudLimitMessage } from "./copy";

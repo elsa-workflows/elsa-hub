@@ -2,7 +2,10 @@ import { assertEquals, assertFalse } from "https://deno.land/std@0.224.0/assert/
 import {
   createControlFetch,
   isCompatibleControl,
+  normalizeDeleteConfirmation,
   normalizeEngineOverview,
+  normalizeEngineSummary,
+  normalizeEngines,
   normalizeProvisioningProgress,
 } from "./cloud-control.ts";
 import {
@@ -372,3 +375,193 @@ Deno.test("normalizeProvisioningProgress carries attempt fields and drops extras
   assertEquals(JSON.stringify(progress).includes("drop-me"), false);
 });
 
+
+Deno.test("normalizeProvisioningProgress passes a #1011 reasonCode through", () => {
+  for (const code of [
+    "provisioning.timeout.foundation",
+    "provisioning.timeout.workload",
+    "provisioning.timeout.health",
+    "provisioning.health.crash-loop",
+    "provisioning.something-new",
+  ]) {
+    const progress = normalizeProvisioningProgress({
+      state: "failed",
+      currentStage: "health-verification",
+      stages: [],
+      reasonCode: code,
+    });
+    assertEquals(progress?.reasonCode, code);
+  }
+});
+
+Deno.test("normalizeProvisioningProgress omits a missing or unsafe reasonCode", () => {
+  const legacy = normalizeProvisioningProgress({ state: "failed", currentStage: null, stages: [] });
+  assertEquals(legacy !== null, true);
+  assertEquals("reasonCode" in legacy!, false);
+  for (const reasonCode of [null, "", 42, "Exit code 139 on replica abc", "x".repeat(101), "/subscriptions/abc"]) {
+    const progress = normalizeProvisioningProgress({ state: "failed", stages: [], reasonCode });
+    assertEquals(progress !== null, true);
+    assertEquals("reasonCode" in progress!, false);
+  }
+});
+
+Deno.test("normalizeEngineOverview passes #1011 operation reason codes and keeps them optional", () => {
+  const engine = normalizeEngineOverview({
+    summary: { instanceId: OVERVIEW_ID, name: "Prod", slug: "prod", observedLifecycle: "Failed" },
+    health: { status: "Unknown" },
+    activeOperation: {
+      id: OPERATION_ID,
+      action: "Create",
+      state: "Running",
+      progress: { attemptNumber: 2, reasonCode: "provisioning.timeout.workload" },
+    },
+    lastOperation: {
+      action: "Create",
+      state: "Failed",
+      completedAt: "2026-11-26T10:30:00.000Z",
+      failureCode: "instance.failed",
+      reasonCode: "provisioning.health.crash-loop",
+    },
+  });
+  assertEquals(engine?.activeOperation?.progress?.reasonCode, "provisioning.timeout.workload");
+  assertEquals(engine?.lastOperation?.reasonCode, "provisioning.health.crash-loop");
+
+  const legacy = normalizeEngineOverview({
+    summary: { instanceId: OVERVIEW_ID, name: "Prod", slug: "prod", observedLifecycle: "Failed" },
+    health: { status: "Unknown" },
+    activeOperation: { id: OPERATION_ID, action: "Create", state: "Running", progress: { attemptNumber: 1 } },
+    lastOperation: { action: "Create", state: "Failed", completedAt: null, failureCode: null },
+  });
+  assertEquals("reasonCode" in legacy!.activeOperation!.progress!, false);
+  assertEquals("reasonCode" in legacy!.lastOperation!, false);
+});
+
+
+Deno.test("normalizeEngineSummary passes lastOperation through when Control sends it on a list item", () => {
+  const listed = normalizeEngineSummary({
+    instanceId: OVERVIEW_ID,
+    name: "Prod",
+    slug: "prod",
+    observedLifecycle: "Failed",
+    lastOperation: {
+      action: "Create",
+      state: "Failed",
+      completedAt: "2026-11-27T13:00:00.000Z",
+      failureCode: null,
+    },
+  });
+  assertEquals(listed?.status, "Failed");
+  assertEquals(listed?.lastOperation?.action, "Create");
+  assertEquals(listed?.lastOperation?.state, "Failed");
+
+  const bare = normalizeEngineSummary({
+    instanceId: OVERVIEW_ID,
+    name: "Prod",
+    slug: "prod",
+    observedLifecycle: "Ready",
+  });
+  assertEquals("lastOperation" in bare!, false);
+
+  const engines = normalizeEngines({
+    items: [{
+      instanceId: OVERVIEW_ID,
+      name: "Prod",
+      slug: "prod",
+      observedLifecycle: "Failed",
+      lastOperation: { action: "Retry", state: "Failed", completedAt: null, failureCode: null },
+    }],
+  });
+  assertEquals(engines?.[0]?.lastOperation?.action, "Retry");
+});
+
+const CONFIRMATION_ID = "66666666-6666-6666-6666-666666666666";
+const LEGACY_CONFIRMATION_ID = "77777777-7777-7777-7777-777777777777";
+const CONTROL_BILLING_NOTICE = {
+  code: "engine-deletion-leaves-subscription-active",
+  message:
+    "Deleting a managed engine does not cancel the Hosted subscription. Billing continues until the customer cancels it in the subscription portal.",
+};
+
+Deno.test("normalizeDeleteConfirmation reads confirmationId and falls back to id", () => {
+  assertEquals(
+    normalizeDeleteConfirmation({
+      confirmationId: CONFIRMATION_ID,
+      expiresAt: "2026-10-15T01:00:00Z",
+      billingNotice: CONTROL_BILLING_NOTICE,
+    }),
+    {
+      id: CONFIRMATION_ID,
+      expiresAt: "2026-10-15T01:00:00Z",
+      billingNotice: CONTROL_BILLING_NOTICE,
+    },
+  );
+
+  assertEquals(
+    normalizeDeleteConfirmation({
+      id: CONFIRMATION_ID,
+      expiresAt: "2026-10-15T01:00:00Z",
+      billingNotice: null,
+    }),
+    {
+      id: CONFIRMATION_ID,
+      expiresAt: "2026-10-15T01:00:00Z",
+      billingNotice: null,
+    },
+  );
+
+  assertEquals(
+    normalizeDeleteConfirmation({
+      confirmationId: CONFIRMATION_ID,
+      id: LEGACY_CONFIRMATION_ID,
+      expiresAt: "2026-10-15T01:00:00Z",
+      billingNotice: CONTROL_BILLING_NOTICE,
+    })?.id,
+    CONFIRMATION_ID,
+  );
+
+  assertEquals(normalizeDeleteConfirmation({ expiresAt: "2026-10-15T01:00:00Z" }), null);
+});
+
+Deno.test("createControlFetch keeps the Control status and logs only status and problem code", async () => {
+  const lines: string[] = [];
+  const original = console.info;
+  console.info = (...args: unknown[]) => {
+    lines.push(args.map(String).join(" "));
+  };
+  let result;
+  try {
+    const env = {
+      get(key: string) {
+        return key === "ELSA_CONTROL_API_BASE_URL" ? "https://control.example.test" : undefined;
+      },
+    };
+    result = await createControlFetch(env, async () =>
+      new Response(
+        JSON.stringify({
+          title: "The delete confirmation is invalid or unavailable.",
+          status: 409,
+          code: "instance.delete-confirmation-invalid",
+          detail: "user@example.com",
+        }),
+        { status: 409, headers: { "Content-Type": "application/problem+json" } },
+      ))(
+      { method: "POST", path: "/api/workspaces/w/instances/e/delete", action: "deleteEngine" },
+      "hub-session",
+    );
+  } finally {
+    console.info = original;
+  }
+  assertEquals(result, {
+    ok: false,
+    kind: "invalid",
+    code: "instance.delete-confirmation-invalid",
+    status: 409,
+  });
+  assertEquals(
+    lines.includes("control_status=409 action=deleteEngine problem_code=instance.delete-confirmation-invalid"),
+    true,
+  );
+  const output = lines.join("\n");
+  assertFalse(output.includes("hub-session"));
+  assertFalse(output.includes("user@example.com"));
+});

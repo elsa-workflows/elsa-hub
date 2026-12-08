@@ -462,6 +462,19 @@ const IDEMPOTENCY_KEY = "44444444-4444-4444-4444-444444444444";
 const OPERATION_ID = "55555555-5555-5555-5555-555555555555";
 const CONFIRMATION_ID = "66666666-6666-6666-6666-666666666666";
 
+// Control's ManagedElsaInstanceDeleteConfirmationResponse as ASP.NET HttpJson
+// serializes it (camelCase, no `id`). Replace with the golden from
+// valence-works/elsa-control#1056 once that lands.
+const CONTROL_DELETE_CONFIRMATION = {
+  confirmationId: CONFIRMATION_ID,
+  expiresAt: "2026-10-15T01:00:00Z",
+  billingNotice: {
+    code: "engine-deletion-leaves-subscription-active",
+    message:
+      "Deleting a managed engine does not cancel the Hosted subscription. Billing continues until the customer cancels it in the subscription portal.",
+  },
+};
+
 const INTENT = {
   release: {
     distributionId: "valence-runtime",
@@ -642,11 +655,7 @@ Deno.test("lifecycle actions map to one Control endpoint and return normalized s
     [`POST /api/workspaces/${WORKSPACE_ID}/instances/${ENGINE_ID}/delete-confirmations`]: {
       ok: true,
       status: 200,
-      body: {
-        id: CONFIRMATION_ID,
-        expiresAt: "2026-10-15T01:00:00Z",
-        billingNotice: { code: "engine-deletion-leaves-subscription-active", message: "notice" },
-      },
+      body: CONTROL_DELETE_CONFIRMATION,
     },
   });
   const confirmBody = await readJson(confirm);
@@ -707,6 +716,93 @@ Deno.test("lifecycle actions map to one Control endpoint and return normalized s
   });
   assertEquals(handoff.status, 200);
   assertEquals((await readJson(handoff)).state, "ready");
+});
+
+Deno.test("confirmDelete accepts Control's confirmationId body and forwards that id on delete", async () => {
+  const confirm = await signedIn({
+    action: "confirmDelete",
+    workspaceId: WORKSPACE_ID,
+    engineId: ENGINE_ID,
+  }, {
+    [`POST /api/workspaces/${WORKSPACE_ID}/instances/${ENGINE_ID}/delete-confirmations`]: {
+      ok: true,
+      status: 200,
+      body: CONTROL_DELETE_CONFIRMATION,
+    },
+  });
+  assertEquals(confirm.status, 200);
+  const confirmBody = await readJson(confirm);
+  assertEquals(confirmBody, {
+    ok: true,
+    state: "ready",
+    workspaceId: WORKSPACE_ID,
+    engineId: ENGINE_ID,
+    confirmation: {
+      id: CONFIRMATION_ID,
+      expiresAt: CONTROL_DELETE_CONFIRMATION.expiresAt,
+      billingNotice: CONTROL_DELETE_CONFIRMATION.billingNotice,
+    },
+  });
+
+  const confirmationId = (confirmBody.confirmation as { id: string }).id;
+  const deleteBodies: unknown[] = [];
+  resetCloudCompatibilityCache();
+  const deleted = await handleCloudBff(
+    request({
+      action: "deleteEngine",
+      workspaceId: WORKSPACE_ID,
+      engineId: ENGINE_ID,
+      deleteConfirmationId: confirmationId,
+      idempotencyKey: IDEMPOTENCY_KEY,
+      ifMatch: '"1"',
+    }),
+    {
+      resolveHubUser: signedInResolver(USER),
+      controlFetch: async (call, accessToken) => {
+        assertEquals(accessToken, USER.accessToken);
+        if (call.path === "/api/cloud/compatibility") {
+          return { ok: true, status: 200, body: COMPATIBLE };
+        }
+        assertEquals(call.method, "POST");
+        assertEquals(
+          call.path,
+          `/api/workspaces/${WORKSPACE_ID}/instances/${ENGINE_ID}/delete`,
+        );
+        deleteBodies.push(call.body);
+        return {
+          ok: true,
+          status: 202,
+          body: { operationId: OPERATION_ID, action: "Delete", state: "Accepted" },
+        };
+      },
+    },
+  );
+  assertEquals(deleted.status, 202);
+  assertEquals(deleteBodies, [{ deleteConfirmationId: confirmationId }]);
+});
+
+Deno.test("confirmDelete still accepts a legacy Control body that only has id", async () => {
+  const confirm = await signedIn({
+    action: "confirmDelete",
+    workspaceId: WORKSPACE_ID,
+    engineId: ENGINE_ID,
+  }, {
+    [`POST /api/workspaces/${WORKSPACE_ID}/instances/${ENGINE_ID}/delete-confirmations`]: {
+      ok: true,
+      status: 200,
+      body: {
+        id: CONFIRMATION_ID,
+        expiresAt: "2026-10-15T01:00:00Z",
+        billingNotice: {
+          code: "engine-deletion-leaves-subscription-active",
+          message: "notice",
+        },
+      },
+    },
+  });
+  assertEquals(confirm.status, 200);
+  const confirmBody = await readJson(confirm);
+  assertEquals((confirmBody.confirmation as { id: string }).id, CONFIRMATION_ID);
 });
 
 Deno.test("a create at the plan limit is sanitized and does not forward the Control body", async () => {
@@ -1317,4 +1413,118 @@ Deno.test("linkCloudAccount refuses a missing Cloud token and never calls Contro
   assertEquals(missing.status, 400);
   assertEquals((await readJson(missing)).code, "invalid_request");
   assertEquals(calls, 0);
+});
+
+const DELETE_PATH = `POST /api/workspaces/${WORKSPACE_ID}/instances/${ENGINE_ID}/delete`;
+const DELETE_REQUEST = {
+  action: "deleteEngine",
+  workspaceId: WORKSPACE_ID,
+  engineId: ENGINE_ID,
+  deleteConfirmationId: CONFIRMATION_ID,
+  idempotencyKey: IDEMPOTENCY_KEY,
+  ifMatch: '"1"',
+};
+
+Deno.test("a Control 409 delete-confirmation-invalid on delete stays distinct as 409 delete_confirmation_invalid", async () => {
+  const response = await signedIn(DELETE_REQUEST, {
+    [DELETE_PATH]: { ok: false, kind: "invalid", code: "instance.delete-confirmation-invalid", status: 409 },
+  });
+  assertEquals(response.status, 409);
+  assertEquals(await readJson(response), {
+    ok: false,
+    code: "delete_confirmation_invalid",
+    error: "This delete confirmation is no longer valid.",
+  });
+});
+
+Deno.test("a Control 409 operation-active on delete becomes 409 delete_in_progress", async () => {
+  const response = await signedIn(DELETE_REQUEST, {
+    [DELETE_PATH]: { ok: false, kind: "invalid", code: "instance.operation-active", status: 409 },
+  });
+  assertEquals(response.status, 409);
+  assertEquals(await readJson(response), {
+    ok: false,
+    code: "delete_in_progress",
+    error: "This engine is already being deleted.",
+  });
+});
+
+Deno.test("Control changed-since-read keeps Control's 409 or 412 and aliases to changed_since_read", async () => {
+  for (const status of [409, 412]) {
+    const response = await signedIn(DELETE_REQUEST, {
+      [DELETE_PATH]: { ok: false, kind: "invalid", code: "instance.changed-since-read", status },
+    });
+    assertEquals(response.status, status);
+    assertEquals(await readJson(response), {
+      ok: false,
+      code: "changed_since_read",
+      error: "This engine changed since you opened it.",
+    });
+  }
+});
+
+Deno.test("a Control 409 idempotency-conflict on delete stays 409 with Control's problem code", async () => {
+  const response = await signedIn(DELETE_REQUEST, {
+    [DELETE_PATH]: { ok: false, kind: "invalid", code: "instance.idempotency-conflict", status: 409 },
+  });
+  assertEquals(response.status, 409);
+  assertEquals(await readJson(response), {
+    ok: false,
+    code: "instance.idempotency-conflict",
+    error: "The request could not be completed.",
+  });
+});
+
+const RESTART_PATH = `POST /api/workspaces/${WORKSPACE_ID}/instances/${ENGINE_ID}/restart`;
+const RESTART_REQUEST = {
+  action: "restartEngine",
+  workspaceId: WORKSPACE_ID,
+  engineId: ENGINE_ID,
+  idempotencyKey: IDEMPOTENCY_KEY,
+  ifMatch: '"1"',
+};
+const CREATE_PATH = `POST /api/workspaces/${WORKSPACE_ID}/instances`;
+const CREATE_REQUEST = {
+  action: "createEngine",
+  workspaceId: WORKSPACE_ID,
+  name: "Prod",
+  slug: "prod",
+  intent: INTENT,
+  idempotencyKey: IDEMPOTENCY_KEY,
+};
+
+Deno.test("a Control 409 operation-active on restart stays 409 with Control's problem code", async () => {
+  const restart = await signedIn(RESTART_REQUEST, {
+    [RESTART_PATH]: { ok: false, kind: "invalid", code: "instance.operation-active", status: 409 },
+  });
+  assertEquals(restart.status, 409);
+  assertEquals(await readJson(restart), {
+    ok: false,
+    code: "instance.operation-active",
+    error: "The request could not be completed.",
+  });
+});
+
+Deno.test("a Control 412 changed-since-read on restart stays 412 changed_since_read", async () => {
+  const restart = await signedIn(RESTART_REQUEST, {
+    [RESTART_PATH]: { ok: false, kind: "invalid", code: "instance.changed-since-read", status: 412 },
+  });
+  assertEquals(restart.status, 412);
+  assertEquals(await readJson(restart), {
+    ok: false,
+    code: "changed_since_read",
+    error: "This engine changed since you opened it.",
+  });
+});
+
+Deno.test("a Control 422 shape-invalid on create stays 422 with Control's problem code", async () => {
+  const created = await signedIn(CREATE_REQUEST, {
+    [CREATE_PATH]: { ok: false, kind: "invalid", code: "instance.shape-invalid", status: 422 },
+  });
+  assertEquals(created.status, 422);
+  assertEquals(await readJson(created), {
+    ok: false,
+    code: "instance.shape-invalid",
+    error: "The request could not be completed.",
+  });
 });

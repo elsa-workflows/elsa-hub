@@ -16,6 +16,7 @@ import { useAdminOrganizations } from "@/hooks/useAdminData";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TablePagination } from "@/components/admin/TablePagination";
 import { format } from "date-fns";
+import { AdminRenameOrganizationDialog } from "@/components/admin/AdminRenameOrganizationDialog";
 
 export default function AdminOrganizations() {
   const [search, setSearch] = useState("");
@@ -108,6 +109,7 @@ export default function AdminOrganizations() {
                         </AvatarFallback>
                       </Avatar>
                       <span className="font-medium">{org.name}</span>
+                      <AdminRenameOrganizationDialog orgId={org.id} currentName={org.name} />
                     </div>
                   </TableCell>
                   <TableCell>

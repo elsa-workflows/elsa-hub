@@ -3,15 +3,15 @@ import { ACADEMY_PATH, ACADEMY_SOLO_BUNDLE_HASH } from "./academyPaths";
 
 export const TRAINING_PATH = "/elsa-plus/training";
 export const ACADEMY_SOLO_BUNDLE_PATH = `${ACADEMY_PATH}${ACADEMY_SOLO_BUNDLE_HASH}`;
-export const TRAINING_TITLE = "Elsa Workflows Training | Hands-on Elsa 3 Course for .NET";
+export const TRAINING_TITLE = "Elsa Academy | Hands-on Elsa 3 course for .NET";
 export const TRAINING_DESCRIPTION =
   "Learn Elsa Workflows 3 hands-on: self-paced course and lab kit for hosting, Studio, HTTP workflows and approvals. Solo Bundle, team packs, workshops.";
-export const TRAINING_H1 = "Elsa Workflows Training for .NET Developers and Teams";
+export const TRAINING_H1 = "Elsa Academy for .NET developers and teams";
 
 export const TRAINING_INTRO_BEFORE = "The ";
 export const TRAINING_INTRO_EMPHASIS = "Solo Bundle";
 export const TRAINING_INTRO_AFTER =
-  " gives you every self-paced module and lab on Elsa 3.10.2 for one low price. Team packs cover 5 or 10 seats. Prefer a facilitator for your whole team? Request a private workshop.";
+  " gives you every self-paced module and lab on Elsa 3.10.3 for one low price. Team packs cover 5 or 10 seats. Prefer a facilitator for your whole team? Request a private workshop.";
 export const TRAINING_INTRO = `${TRAINING_INTRO_BEFORE}${TRAINING_INTRO_EMPHASIS}${TRAINING_INTRO_AFTER}`;
 
 export const TRAINING_OG_IMAGE_PATH = "/og-training.png";

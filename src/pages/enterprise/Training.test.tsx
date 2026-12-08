@@ -89,8 +89,10 @@ describe("Training page", () => {
       expect(href).not.toMatch(/feynmd|sycdc/);
     }
 
-    expect(screen.getAllByText(/€29/).length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText(/€39/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByText(/€29/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/at launch/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/30 nov/i)).not.toBeInTheDocument();
     expect(screen.getAllByText(/€349/).length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText(/€599/).length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText(/25\+/).length).toBeGreaterThanOrEqual(1);
@@ -160,7 +162,7 @@ describe("Training page", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Host Elsa 3.10.2 in an ASP.NET Core app with SQLite persistence, the Workflows API, and HTTP workflows.",
+        "Host Elsa 3.10.3 in an ASP.NET Core app with SQLite persistence, the Workflows API, and HTTP workflows.",
       ),
     ).toBeInTheDocument();
     expect(
@@ -222,17 +224,23 @@ describe("Training page", () => {
     expect(container.innerHTML).not.toMatch(/[\u2013\u2014]/);
   });
 
-  it("keeps the hero Solo Bundle CTA and €29 teaser as the primary self-paced offer", () => {
+  it("keeps the hero Solo Bundle CTA and €39 price as the primary self-paced offer", () => {
     renderTraining();
 
     expect(screen.getByText(/solo bundle/i, { selector: "strong" })).toBeInTheDocument();
-    expect(screen.getByText(/incl\. VAT at launch \(until 30 nov, then €39 incl\. VAT\)/i)).toBeInTheDocument();
-    expect(screen.getAllByText("€29").length).toBeGreaterThanOrEqual(1);
+    expect(
+      screen.getByText((_, el) =>
+        el?.tagName === "P" && /solo bundle €39 incl\. VAT · team packs/i.test(el.textContent ?? ""),
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText("€39 incl. VAT.")).toBeInTheDocument();
     expect(
       screen.getByText("Solo prices include VAT. Team packs and private workshops exclude VAT."),
     ).toBeInTheDocument();
-    expect(screen.getByText(/€29 incl\. VAT at launch until 30 nov, then €39 incl\. VAT\./i)).toBeInTheDocument();
-    expect(screen.getByText(/launch price incl\. VAT until 30 nov, then €39 incl\. VAT · elsa 3\.9\.0/i)).toBeInTheDocument();
+    expect(screen.getByText(/incl\. VAT · elsa 3\.10\.3/i)).toBeInTheDocument();
+    expect(screen.queryByText(/€29/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/at launch/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/30 nov/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/replaces fundamentals core/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/instead of core/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/an independent elsa\+ offering/i)).not.toBeInTheDocument();

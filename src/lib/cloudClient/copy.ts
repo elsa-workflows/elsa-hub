@@ -1,4 +1,7 @@
 /** UI copy for the Elsa Cloud shell. Not part of the #53 action contract. */
+import { isCloudSignedCopyEnabled } from "./signedCopyFlag";
+import { CLOUD_LIMIT_MESSAGE_SIGNED, cloudEngineDeletingToast } from "./signedCopy";
+import { CLOUD_LIMIT_MESSAGE as CLOUD_LIMIT_MESSAGE_SHIPPED } from "@/lib/cloud";
 export const CLOUD_PAGE_TITLE = "Elsa Cloud";
 export const CLOUD_ENGINES_INTRO = "Your Elsa Cloud engines in this workspace.";
 export const CLOUD_EMPTY_MESSAGE = "No engines yet";
@@ -72,6 +75,19 @@ export const CLOUD_DELETE_ENGINE = "Delete engine";
 export const CLOUD_DELETE_CONFIRM = "Delete this engine?";
 export const CLOUD_DELETE_START_ERROR =
   "We couldn't start deleting this engine. Please try again. If it keeps failing, email hello@valence.works with this engine's name and we'll help during business hours.";
+// Neutral placeholder copy for #219 delete feedback; Launch may polish it.
+export const CLOUD_DELETE_IN_PROGRESS = "This engine is already being deleted.";
+export const CLOUD_DELETE_CONFIRMATION_EXPIRED =
+  "This confirmation has expired. Press Delete again to confirm.";
+export const CLOUD_DELETE_CHANGED_SINCE_READ =
+  "This engine changed since you opened it. Refresh and try again.";
+export function cloudDeletingToast(name: string): string {
+  return cloudEngineDeletingToast(name);
+}
+
+export function cloudLimitMessage(): string {
+  return isCloudSignedCopyEnabled() ? CLOUD_LIMIT_MESSAGE_SIGNED : CLOUD_LIMIT_MESSAGE_SHIPPED;
+}
 export const CLOUD_STRUCTURED_LOGS = "Structured logs";
 export const CLOUD_PROVISIONING_HEADING = "Provisioning";
 export { CLOUD_LIMIT_MESSAGE, CLOUD_ORG_LINK_CONFLICT } from "@/lib/cloud";

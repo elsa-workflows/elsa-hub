@@ -57,6 +57,11 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
         localStorage.removeItem(STORAGE_KEY);
       } else {
         setIsAdmin(found.role === "admin" || found.role === "owner");
+        if (found.name !== selectedOrganization.name || found.slug !== selectedOrganization.slug) {
+          const refreshed = { id: found.id, name: found.name, slug: found.slug };
+          setSelectedOrganization(refreshed);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(refreshed));
+        }
       }
     }
   }, [organizations, loading, selectedOrganization]);

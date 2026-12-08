@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useRef, useState, lazy, Suspense } from "react";
 import type { ElsaUsageLocation } from "@/data/elsaUsageLocations";
 import { RADAR_PUBLIC_COPY } from "@/lib/radarLocations";
+import { isWebGLSupported } from "@/lib/webgl";
 import { useIsDark } from "@/hooks/use-is-dark";
 import { useCssVar } from "@/hooks/use-css-var";
 import { cn } from "@/lib/utils";
+import { GlobeErrorBoundary } from "./GlobeErrorBoundary";
+import { GlobeFallbackList } from "./GlobeFallbackList";
 
 // react-globe.gl is a default export; lazy-load to keep bundle off initial paint
 const Globe = lazy(() => import("react-globe.gl").then((m) => ({ default: m.default })));
@@ -20,6 +23,7 @@ export function GlobeRadar({ locations, onSelect, selectedId, heatmap = false }:
   const globeRef = useRef<any>(null);
   const [size, setSize] = useState({ w: 800, h: 600 });
   const [ready, setReady] = useState(false);
+  const [webglAvailable, setWebglAvailable] = useState(() => isWebGLSupported());
   const isDark = useIsDark();
   // Active accent palette (e.g. "336 78% 48%"). Drives showcase markers + rings.
   const primaryHsl = useCssVar("--primary") || "336 78% 48%";
@@ -155,27 +159,44 @@ export function GlobeRadar({ locations, onSelect, selectedId, heatmap = false }:
     [isDark, primaryHsl],
   );
 
+  const fallback = (
+    <GlobeFallbackList
+      locations={locations}
+      selectedId={selectedId}
+      onSelect={onSelect}
+      isDark={isDark}
+    />
+  );
+
+  if (!webglAvailable) {
+    return fallback;
+  }
+
   return (
-    <div
-      ref={containerRef}
-      role="region"
-      aria-label="Interactive globe showing Elsa Workflows deployments. Use the list below the globe to browse locations with the keyboard."
-      className={cn(
-        "relative h-[60vh] min-h-[380px] w-full touch-none select-none overflow-hidden rounded-2xl border sm:h-[520px] md:h-[640px]",
-        isDark
-          ? "border-border bg-[#040814]"
-          : "border-slate-200 bg-gradient-to-b from-sky-50 via-white to-slate-50",
-      )}
-      onMouseEnter={() => {
-        const c = globeRef.current?.controls?.();
-        if (c) c.autoRotate = false;
-      }}
-      onMouseLeave={() => {
-        const c = globeRef.current?.controls?.();
-        if (c && window.matchMedia("(hover: hover)").matches) c.autoRotate = true;
-      }}
+    <GlobeErrorBoundary
+      fallback={fallback}
+      onError={() => setWebglAvailable(false)}
     >
-      {/* Live region announces selection changes to assistive tech */}
+      <div
+        ref={containerRef}
+        role="region"
+        aria-label="Interactive globe showing Elsa Workflows deployments. Use the list below the globe to browse locations with the keyboard."
+        className={cn(
+          "relative h-[60vh] min-h-[380px] w-full touch-none select-none overflow-hidden rounded-2xl border sm:h-[520px] md:h-[640px]",
+          isDark
+            ? "border-border bg-[#040814]"
+            : "border-slate-200 bg-gradient-to-b from-sky-50 via-white to-slate-50",
+        )}
+        onMouseEnter={() => {
+          const c = globeRef.current?.controls?.();
+          if (c) c.autoRotate = false;
+        }}
+        onMouseLeave={() => {
+          const c = globeRef.current?.controls?.();
+          if (c && window.matchMedia("(hover: hover)").matches) c.autoRotate = true;
+        }}
+      >
+        {/* Live region announces selection changes to assistive tech */}
       <div role="status" aria-live="polite" className="sr-only">
         {selectedLocation
           ? selectedLocation.anonymous
@@ -337,7 +358,8 @@ export function GlobeRadar({ locations, onSelect, selectedId, heatmap = false }:
           );
         })}
       </ul>
-    </div>
+      </div>
+    </GlobeErrorBoundary>
   );
 }
 

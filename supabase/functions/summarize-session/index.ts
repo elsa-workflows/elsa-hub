@@ -1,5 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.93.1";
-import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { corsHeaders } from "npm:@supabase/supabase-js@2.119.2/cors";
+import { z } from "npm:zod@3.25.76";
+import { downloadWorkspaceFile } from "../_shared/workspace-file-access.ts";
 
 const MAX_INPUT_CHARS = 16_000;
 const AI_TIMEOUT_MS = 24_000;
@@ -33,23 +35,23 @@ Deno.serve(async (req) => {
     const authHeader = req.headers.get("Authorization");
     if (!authHeader) return json({ error: "Missing Authorization header" }, 401);
 
-    const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-    const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
-    const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
+    const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY");
+    if (!SUPABASE_URL || !ANON_KEY) return json({ error: "Storage not configured" }, 500);
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) return json({ error: "AI gateway not configured" }, 500);
 
     const userClient = createClient(SUPABASE_URL, ANON_KEY, {
       global: { headers: { Authorization: authHeader } },
     });
-    const serviceClient = createClient(SUPABASE_URL, SERVICE_KEY);
 
     const { data: { user }, error: userErr } = await userClient.auth.getUser();
     if (userErr || !user) return json({ error: "Unauthorized" }, 401);
 
     const body = await req.json().catch(() => ({}));
-    const sessionId = typeof body.sessionId === "string" ? body.sessionId : "";
-    if (!sessionId) return json({ error: "sessionId is required" }, 400);
+    const parsedBody = z.object({ sessionId: z.string().uuid() }).safeParse(body);
+    if (!parsedBody.success) return json({ error: "A valid sessionId is required" }, 400);
+    const { sessionId } = parsedBody.data;
 
     // RLS enforces access
     const { data: session, error: sErr } = await userClient
@@ -60,10 +62,12 @@ Deno.serve(async (req) => {
     if (sErr || !session) return json({ error: "Session not found or no access" }, 404);
 
     // Pull attached text-readable files
-    const { data: files } = await userClient
+    const { data: files, error: filesErr } = await userClient
       .from("workspace_files")
-      .select("id, file_name, mime_type, storage_path")
-      .eq("session_id", sessionId);
+      .select("id, workspace_id, file_name, mime_type, storage_path")
+      .eq("session_id", sessionId)
+      .eq("workspace_id", session.workspace_id);
+    if (filesErr) return json({ error: "Could not load session files" }, 403);
 
     const textParts: string[] = [];
     if (session.notes_markdown?.trim()) {
@@ -75,12 +79,11 @@ Deno.serve(async (req) => {
         (f.mime_type || "").startsWith("text/") ||
         /\.(vtt|srt|txt|md)$/i.test(f.file_name);
       if (!isText) continue;
-      const { data: blob, error: dlErr } = await serviceClient.storage
-        .from("engagement-files")
-        .download(f.storage_path);
-      if (dlErr || !blob) {
-        console.error("download failed", f.file_name, dlErr?.message);
-        continue;
+      let blob: Blob;
+      try {
+        blob = await downloadWorkspaceFile(userClient, f, session.workspace_id);
+      } catch {
+        return json({ error: "Session file not found or no storage access" }, 403);
       }
       try {
         const t = cleanTranscript(f.file_name, await blob.text());
@@ -166,7 +169,7 @@ Return only valid JSON with this exact shape: {"summary":"...","key_points":["..
 
 
     // Persist on the session row
-    const { error: updateErr } = await serviceClient
+    const { error: updateErr } = await userClient
       .from("workspace_sessions")
       .update({
         ai_summary: parsed.summary,
