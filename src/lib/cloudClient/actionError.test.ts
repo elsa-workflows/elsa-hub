@@ -71,4 +71,16 @@ describe("cloudActionErrorLine (signed copy off)", () => {
       error: "forbidden",
     }, "delete")).toBe(CLOUD_ACTION_FALLBACK);
   });
+
+  it("shows the generic fallback for contract_mismatch, not the unreachable copy", () => {
+    expect(cloudActionErrorLine({
+      ok: false,
+      code: "contract_mismatch",
+      error: "The request could not be completed.",
+    })).toBe(CLOUD_ACTION_FALLBACK);
+    expect(cloudActionErrorLine({
+      ok: false,
+      code: "contract_mismatch",
+    })).toBe(CLOUD_ACTION_FALLBACK);
+  });
 });
