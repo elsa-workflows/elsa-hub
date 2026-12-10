@@ -3257,6 +3257,16 @@ export type Database = {
         Args: { p_entitlement_id: string; p_user_id: string }
         Returns: undefined
       }
+      update_work_log: {
+        Args: {
+          p_category: Database["public"]["Enums"]["work_category"]
+          p_description: string
+          p_minutes: number
+          p_performed_at: string
+          p_work_log_id: string
+        }
+        Returns: string
+      }
       upsert_lab_progress: {
         Args: {
           p_course_id: string

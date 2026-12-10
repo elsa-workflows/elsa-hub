@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect } from "react";
 import { useParams, Link, useSearchParams } from "react-router-dom";
-import { Building2, Clock, Search, Filter, Layers } from "lucide-react";
+import { Building2, Clock, Search, Filter, Layers, Pencil } from "lucide-react";
+import { EditWorkLogDialog, type EditableWorkLog } from "@/components/provider/EditWorkLogDialog";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,7 +32,8 @@ const categoryColors: Record<string, "default" | "secondary" | "outline"> = {
 
 export default function ProviderWorkLogs() {
   const { slug } = useParams<{ slug: string }>();
-  const { provider, workLogs, customers, isLoading, notFound } = useProviderDashboard(slug);
+  const { provider, workLogs, customers, isLoading, notFound, refetchWorkLogs } = useProviderDashboard(slug);
+  const [editing, setEditing] = useState<EditableWorkLog | null>(null);
   const [searchParams] = useSearchParams();
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
@@ -235,6 +237,7 @@ export default function ProviderWorkLogs() {
                   <TableHead>Category</TableHead>
                   <TableHead>Performer</TableHead>
                   <TableHead className="text-right">Hours</TableHead>
+                  <TableHead className="w-12"><span className="sr-only">Actions</span></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -269,6 +272,11 @@ export default function ProviderWorkLogs() {
                     <TableCell className="text-right font-medium">
                       {minutesToHours(log.minutes_spent)}h
                     </TableCell>
+                    <TableCell className="text-right">
+                      <Button variant="ghost" size="icon" aria-label="Edit entry" onClick={() => setEditing(log)}>
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -276,6 +284,7 @@ export default function ProviderWorkLogs() {
           )}
         </CardContent>
       </Card>
+      <EditWorkLogDialog log={editing} onOpenChange={(o) => !o && setEditing(null)} onSuccess={() => refetchWorkLogs()} />
     </div>
   );
 }
