@@ -155,12 +155,14 @@ export default function GetStarted() {
               <Badge variant="secondary" className="font-mono">{ELSA_RELEASE_DATE}</Badge>
             </div>
             <p className="text-muted-foreground mb-5">
-              Elsa {ELSA_VERSION} is a minor release on the 3.x line and includes all fixes from
-              3.10.1, 3.10.2 and 3.10.3. It adds Elsa Studio for React (Preview), BPMN authoring
-              (save and create BPMN XML, import analysis, BPMN designers in Studio), and lighter
-              multi-tenant hosts. Core, Studio and Extensions packages are published together as{" "}
-              {ELSA_VERSION} from the elsa-core repository, so upgrade the Elsa.* packages you use
-              together. If you are on 3.10.3, there are no new database migrations in this release.{" "}
+              Elsa {ELSA_VERSION} is a patch release on top of 3.11.0. It fixes the combined
+              Server + Studio Docker image, which serves Elsa Studio again. The 3.11 line includes
+              all fixes from 3.10.1, 3.10.2 and 3.10.3, and adds Elsa Studio for React (Preview),
+              BPMN authoring (save and create BPMN XML, import analysis, BPMN designers in Studio),
+              and lighter multi-tenant hosts. Core, Studio and Extensions packages are published
+              together as {ELSA_VERSION} from the elsa-core repository, so upgrade the Elsa.*
+              packages you use together. If you are on 3.10.3 or 3.11.0, there are no new database
+              migrations in this release.{" "}
               <code className="font-mono">Elsa.Templates</code> stays at {ELSA_TEMPLATES_VERSION}.
               The legacy <code className="font-mono">Elsa.Secrets.Api</code>,{" "}
               <code className="font-mono">Elsa.Secrets.Core</code>,{" "}
@@ -192,6 +194,31 @@ export default function GetStarted() {
                 you ran older Community image tags, and remove duplicate default-tenant labels on
                 SQLite or MySQL (the same label name under both a NULL and an empty tenant id)
                 before upgrading.
+              </li>
+              <li>
+                <strong className="text-foreground">MySQL needs .NET 8 or .NET 9 for now.</strong> The
+                five MySQL Entity Framework Core packages don't target .NET 10 yet, because their MySQL
+                provider doesn't support it (a known issue in the 3.11 release notes).
+              </li>
+            </ul>
+            <h3 className="font-semibold mb-2 text-sm">If you are already on 3.11.0</h3>
+            <ul className="text-sm text-muted-foreground list-disc pl-5 space-y-1.5 mb-5">
+              <li>
+                <strong className="text-foreground">Combined Docker image:</strong> if you pinned{" "}
+                <code className="font-mono">elsa-server-and-studio-v3:3.10.3</code> or switched to the
+                separate <code className="font-mono">elsa-server-v3</code> and{" "}
+                <code className="font-mono">elsa-studio-v3</code> images because of the 3.11.0 known
+                issue, you can move to <code className="font-mono">elsa-server-and-studio-v3:3.11.1</code>.
+                Studio is served at <code className="font-mono">/</code>, and{" "}
+                <code className="font-mono">/health/live</code> and{" "}
+                <code className="font-mono">/health/ready</code> respond as in 3.10.3. Use the same
+                environment settings as for 3.10.3.
+              </li>
+              <li>
+                <strong className="text-foreground">No new migrations.</strong>{" "}
+                <code className="font-mono">Elsa.Http</code> gains an optional{" "}
+                <code className="font-mono">IHttpWorkflowUnmatchedHandler</code> hook for hosts that
+                handle unmatched HTTP workflow requests; default hosts behave as in 3.11.0.
               </li>
             </ul>
             <h3 className="font-semibold mb-2 text-sm">If you are already on 3.10.3</h3>
@@ -234,11 +261,9 @@ export default function GetStarted() {
                 fail-closed tenant resolution are off by default. The default behaviour is unchanged.
               </li>
               <li>
-                <strong className="text-foreground">Combined Docker image:</strong>{" "}
-                <code className="font-mono">elsaworkflows/elsa-server-and-studio-v3:3.11.0</code> doesn't
-                include Elsa Studio. Until 3.11.1, keep the combined image at 3.10.3, or run{" "}
-                <code className="font-mono">elsa-server-v3:3.11.0</code> and{" "}
-                <code className="font-mono">elsa-studio-v3:3.11.0</code> separately.
+                <strong className="text-foreground">Combined Docker image:</strong> skip{" "}
+                <code className="font-mono">elsaworkflows/elsa-server-and-studio-v3:3.11.0</code>, which
+                doesn't include Elsa Studio. Use 3.11.1.
               </li>
             </ul>
             <h3 className="font-semibold mb-2 text-sm">If you are already on 3.10.1 or 3.10.2</h3>

@@ -76,7 +76,8 @@ describe("BPMN positioning copy", () => {
     expect(screen.getByRole("heading", { name: "User Tasks in Core" })).toBeInTheDocument();
     expect(screen.getByText(/BPMN canvas is read-only/i)).toBeInTheDocument();
     expect(screen.getByText(/Preview \/ roadmap/i)).toBeInTheDocument();
-    expect(screen.getByText(/3\.11 React Studio preview/i)).toBeInTheDocument();
+    expect(screen.getByText(/Elsa Studio for React\s+\(Preview\), new in 3\.11, also covers BPMN import and export/i)).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/is not available yet/);
     expect(screen.getByText(/elsa-foundation/i)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Directory" })).toBeInTheDocument();
     expect(screen.getByText(/MQTT Sparkplug/i)).toBeInTheDocument();
@@ -103,17 +104,19 @@ describe("BPMN positioning copy", () => {
       expect(document.title).toBe("Get started with the workflow and BPMN engine for .NET");
     });
     expect(document.querySelector("meta[name='description']")?.getAttribute("content")).toBe(
-      "Setup guides for Elsa Server, Elsa Studio, a combined host, or Docker. Elsa 3.11.0 ships Elsa.Bpmn, Elsa.Bpmn.Interchange, and User Tasks.",
+      "Setup guides for Elsa Server, Elsa Studio, a combined host, or Docker. Elsa 3.11.1 ships Elsa.Bpmn, Elsa.Bpmn.Interchange, and User Tasks.",
     );
     expect(screen.getAllByText(new RegExp(`Elsa ${ELSA_VERSION.replace(/\./g, "\\.")} ships`, "i")).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText("Elsa.Bpmn", { selector: "code" })).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/BPMN 2\.0 certified|fully compliant/i);
-    expect(document.body.textContent).toMatch(/minor release on the 3\.x line/);
+    expect(document.body.textContent).toMatch(/patch release on top of 3\.11\.0/);
     expect(document.body.textContent).toMatch(/includes all fixes from\s+3\.10\.1, 3\.10\.2 and 3\.10\.3/);
     expect(document.body.textContent).not.toMatch(/Elsa 3\.10\.3 is a\s+patch for the 3\.10 line/);
     expect(document.body.textContent).toMatch(
       new RegExp(`Elsa\\.Templates stays at ${ELSA_TEMPLATES_VERSION}`),
     );
+    expect(screen.getByRole("heading", { name: "If you are already on 3.11.0" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "If you are already on 3.10.3" })).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/Until 3\.11\.1/);
   });
 });

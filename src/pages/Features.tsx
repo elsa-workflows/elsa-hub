@@ -318,9 +318,9 @@ export default function Features() {
             </li>
           </ul>
           <p className="text-sm text-muted-foreground mt-6 leading-relaxed">
-            <strong className="text-foreground">Preview / roadmap.</strong> BPMN import and export on
-            the React Flow Studio canvas (the 3.11 React Studio preview) is not available yet — Studio
-            shows that BPMN is not yet on that canvas. Elsa 4 continues BPMN work in{" "}
+            <strong className="text-foreground">Preview / roadmap.</strong> Elsa Studio for React
+            (Preview), new in 3.11, also covers BPMN import and export; its packages are labelled
+            Preview and may change between releases. Elsa 4 continues BPMN work in{" "}
             <a
               href="https://github.com/elsa-workflows/elsa-foundation"
               target="_blank"

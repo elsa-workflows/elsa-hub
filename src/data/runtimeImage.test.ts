@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  ELSA_COMMUNITY_COMBINED_DOCKER_TAG,
-  ELSA_COMMUNITY_DOCKER_TAG,
-  ELSA_DOCKER_VERSIONED_EXAMPLE,
-} from "./canonicalSamples";
+import { ELSA_COMMUNITY_DOCKER_TAG, ELSA_DOCKER_VERSIONED_EXAMPLE } from "./canonicalSamples";
 import {
   COMMUNITY_RUNTIME_IMAGE_TAGS,
   dockerImages,
@@ -37,7 +33,7 @@ describe("RUNTIME_IMAGE_TAG", () => {
     // Community snippets moved to Docker Hub elsaworkflows/*-v3 (#89/#90) and pin
     // ELSA_COMMUNITY_DOCKER_TAG; RUNTIME_IMAGE_TAG stays on the Elsa+ Runtime pages.
     expect(ELSA_DOCKER_VERSIONED_EXAMPLE).toContain(`elsa-server-v3:${ELSA_COMMUNITY_DOCKER_TAG}`);
-    expect(ELSA_DOCKER_VERSIONED_EXAMPLE).toContain(`elsa-server-and-studio-v3:${ELSA_COMMUNITY_COMBINED_DOCKER_TAG}`);
+    expect(ELSA_DOCKER_VERSIONED_EXAMPLE).toContain(`elsa-server-and-studio-v3:${ELSA_COMMUNITY_DOCKER_TAG}`);
     expect(ELSA_DOCKER_VERSIONED_EXAMPLE).not.toContain("runtime-ce-");
     expect(ELSA_DOCKER_VERSIONED_EXAMPLE).not.toContain("ELSA_SERVER_VERSION");
     expect(ELSA_DOCKER_VERSIONED_EXAMPLE).not.toContain("ELSA_STUDIO_VERSION");
