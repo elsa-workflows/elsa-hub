@@ -284,9 +284,9 @@ export default function Roadmap() {
                       ({ELSA_RELEASE_DATE}), so they can trail what actually shipped.
                     </>
                   )}{" "}
-                  In {ELSA_VERSION}, permissions use a <code className="font-mono">resource:verb</code>{" "}
-                  model, the dashboard is permission-gated for every signed-in user, and Core adds
-                  User Tasks and BPMN modules.
+                  Since 3.9.0, permissions use a <code className="font-mono">resource:verb</code>{" "}
+                  model and Core includes User Tasks and BPMN modules. The 3.11 line adds Elsa Studio
+                  for React (Preview), BPMN authoring and lighter multi-tenant hosts.
                 </p>
                 <p className="text-sm text-muted-foreground mb-4">
                   The broader goals in that track — incident timelines, dropped-event counters, and
