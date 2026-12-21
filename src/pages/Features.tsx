@@ -54,7 +54,7 @@ const featureCards = [
     icon: Workflow,
     title: "Visual Workflow Studio",
     description:
-      "A modular Blazor-based designer and management UI with diagnostics views, authentication modules, and localization. Studio 3.10 imports .bpmn files, shows a read-only BPMN canvas, and binds unbound tasks to Elsa activities.",
+      "A modular Blazor-based designer and management UI with diagnostics views, authentication modules, and localization. Studio 3.11 imports and creates BPMN workflows, edits them on a bpmn-js canvas with a properties panel, and binds tasks to Elsa activities.",
   },
   {
     icon: Puzzle,
@@ -246,7 +246,7 @@ export default function Features() {
           <div className="max-w-3xl mb-10">
             <span className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground mb-6">
               <span className="h-px w-8 bg-primary" />
-              BPMN in Elsa 3.10
+              BPMN in Elsa 3.11
             </span>
             <h2 className="text-3xl md:text-4xl font-semibold tracking-tight mb-4">
               Execute BPMN 2.0 on the same .NET runtime
@@ -268,10 +268,12 @@ export default function Features() {
             <li className="p-6 md:p-7">
               <h3 className="text-base font-semibold mb-1">Elsa.Bpmn.Interchange</h3>
               <p className="text-sm text-muted-foreground leading-relaxed">
-                Reads and writes <code className="font-mono text-xs">.bpmn</code> XML. Analyze, import, and
-                export through <code className="font-mono text-xs">UseBpmnInterchange()</code> and the
+                Reads and writes <code className="font-mono text-xs">.bpmn</code> XML. Analyze, import, create,
+                edit, and export through <code className="font-mono text-xs">UseBpmnInterchange()</code> and the
                 <code className="font-mono text-xs"> bpmn/analyze</code>,{" "}
-                <code className="font-mono text-xs">bpmn/import</code>, and{" "}
+                <code className="font-mono text-xs">bpmn/import</code>,{" "}
+                <code className="font-mono text-xs">bpmn/definitions</code>,{" "}
+                <code className="font-mono text-xs">bpmn/definitions/{"{id}"}/xml</code>, and{" "}
                 <code className="font-mono text-xs">bpmn/definitions/{"{id}"}/export</code> APIs.
               </p>
             </li>
@@ -289,13 +291,16 @@ export default function Features() {
               </p>
             </li>
             <li className="p-6 md:p-7">
-              <h3 className="text-base font-semibold mb-1">Studio 3.10</h3>
+              <h3 className="text-base font-semibold mb-1">Studio 3.11</h3>
               <p className="text-sm text-muted-foreground leading-relaxed">
-                Import a <code className="font-mono text-xs">.bpmn</code> file from the workflow list.
-                The BPMN canvas is read-only: it displays the imported process and forwards selection.
-                Bind unbound tasks to Elsa activities from the Performed by panel. Export returns the
-                retained BPMN source from the last successful import or BPMN document edit — it does
-                not rebuild XML from an Elsa-native graph.
+                Import a <code className="font-mono text-xs">.bpmn</code> file from the workflow list or create
+                a BPMN workflow from scratch. Studio ships a pluggable BPMN designer contract (
+                <code className="font-mono text-xs">Elsa.Studio.Bpmn</code>) with an editable bpmn-js designer
+                and properties panel enabled by default (
+                <code className="font-mono text-xs">Elsa.Studio.Bpmn.BpmnJs</code>). Bind unbound tasks to Elsa
+                activities from the Performed by panel and save BPMN XML directly. Export returns the retained
+                BPMN source from the last successful import or BPMN document edit — it does not rebuild XML from
+                an Elsa-native graph.
               </p>
             </li>
             <li className="p-6 md:p-7">

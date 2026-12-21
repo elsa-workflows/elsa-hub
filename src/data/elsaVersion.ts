@@ -128,7 +128,7 @@ export const LAST_VERIFIED_ELSA_VERSION = "3.9.0";
  * ISO date on which the package versions and registration APIs were checked
  * against the tagged sources and NuGet.org.
  */
-export const PACKAGES_CHECKED_ON = "2026-12-14";
+export const PACKAGES_CHECKED_ON = "2026-12-21";
 
 /** Convenience helper for `dotnet add package` snippets. */
 export const pkg = (name: string) =>

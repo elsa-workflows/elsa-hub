@@ -60,7 +60,7 @@ describe("BPMN positioning copy", () => {
     expect(document.body.textContent).not.toMatch(FORBIDDEN);
   });
 
-  it("documents verified 3.10 BPMN capabilities and labels preview work", async () => {
+  it("documents verified 3.11 BPMN capabilities and labels preview work", async () => {
     renderPage(<Features />);
 
     await waitFor(() => {
@@ -72,9 +72,12 @@ describe("BPMN positioning copy", () => {
     expect(screen.getByRole("heading", { name: /workflow and BPMN automation/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Elsa.Bpmn" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Elsa.Bpmn.Interchange" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Studio 3.10" })).toBeInTheDocument();
+    expect(screen.getByText("BPMN in Elsa 3.11")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Studio 3.11" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "User Tasks in Core" })).toBeInTheDocument();
-    expect(screen.getByText(/BPMN canvas is read-only/i)).toBeInTheDocument();
+    expect(screen.getByText(/editable bpmn-js designer/i)).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/BPMN canvas is read-only/i);
+    expect(document.body.textContent).not.toMatch(/Studio 3\.10/i);
     expect(screen.getByText(/Preview \/ roadmap/i)).toBeInTheDocument();
     expect(screen.getByText(/Elsa Studio for React\s+\(Preview\), new in 3\.11, also covers BPMN import and export/i)).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/is not available yet/);
