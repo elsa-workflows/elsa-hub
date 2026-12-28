@@ -17,7 +17,7 @@ export const ELSA4_PREVIEW_INTRO =
 export const ELSA4_PREVIEW_DOCS_URL = "https://v4.elsaworkflows.io/";
 export const ELSA4_FIELD_GUIDE_URL = "https://elsafoundation.dev/";
 export const ELSA4_FIELD_GUIDE_DESCRIPTION =
-  "Explore the illustrated architecture overview, interactive kernel study, and field notes. The guide distinguishes implemented preview capabilities from work in progress and proposed directions; the kernel study is prototype-backed, not a product delivery commitment.";
+  "Explore the illustrated architecture overview, interactive kernel study, and field notes. The guide distinguishes implemented preview capabilities from work in progress and proposed directions; the kernel study describes the design as reviewed in November 2026.";
 export const ELSA4_ARCHITECTURE_PILLARS = [
   {
     title: "Clearer boundaries",
