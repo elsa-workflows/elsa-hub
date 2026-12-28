@@ -130,7 +130,7 @@ export default function Elsa4Preview() {
             <div className="mb-10 max-w-2xl">
               <p className="mb-3 text-sm font-medium text-brand">Execution models</p>
               <h2 className="mb-3 font-display text-3xl font-semibold">Choose the model that fits the work</h2>
-              <p className="text-lg text-muted-foreground">Four models in the preview, with a separate agent model proposed.</p>
+              <p className="text-lg text-muted-foreground">Native workflows run today. The rest are marked with where they stand.</p>
             </div>
             <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
               {ELSA4_EXECUTION_MODELS.map((model) => (

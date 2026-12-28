@@ -12,7 +12,7 @@ export const ELSA4_PREVIEW_DESCRIPTION =
   "Explore Elsa 4, the next generation of Elsa Workflows for .NET. Read the preview docs, try a local workflow, and contribute to the source.";
 export const ELSA4_PREVIEW_H1 = "Explore the Elsa 4 preview";
 export const ELSA4_PREVIEW_INTRO =
-  "A modular, open-source .NET foundation for workflows, decisions, and data processing. Explore the architecture, see what is in the preview, and try a documented local workflow. Elsa 3 remains the choice for existing supported production applications.";
+  "A modular, open-source .NET foundation for designing and running workflows. Explore the architecture, see what is in the preview, and try a documented local workflow. Elsa 3 remains the choice for existing supported production applications.";
 
 export const ELSA4_PREVIEW_DOCS_URL = "https://v4.elsaworkflows.io/";
 export const ELSA4_FIELD_GUIDE_URL = "https://elsafoundation.dev/";
@@ -34,13 +34,13 @@ export const ELSA4_ARCHITECTURE_PILLARS = [
 ] as const;
 export const ELSA4_EXECUTION_MODELS = [
   { title: "Native workflows", status: "Preview", description: "Flowcharts and sequences built from activities and control flow. State machine support is a future direction." },
-  { title: "BPMN processes", status: "Preview", description: "Processes expressed through BPMN events, tasks, and gateways, with model-owned execution semantics." },
-  { title: "Business rules", status: "Preview", description: "Finite rule execution for reusable business decisions, distinct from long-running workflow orchestration." },
-  { title: "Data processing", status: "Preview", description: "Bounded ETL journeys for extracting, transforming, and loading data, with their own execution semantics." },
+  { title: "BPMN processes", status: "Authoring only", description: "Draw BPMN processes and exchange BPMN XML. Elsa 4.0 cannot run them." },
+  { title: "Business rules", status: "Later", description: "A dedicated rules model is planned on the new engine. It is not part of 4.0." },
+  { title: "Data processing", status: "Later", description: "Extract, transform, and load work is planned on the new engine. It is not part of 4.0." },
   { title: "AI agents", status: "Proposed", description: "Current AI collaboration uses native workflows. A dedicated agent execution model is proposed; its semantics and integration remain to be defined." },
 ] as const;
 export const ELSA4_EXECUTION_SCOPE =
-  "The four preview models share durable infrastructure, not identical features, connectors, or production qualification. Broader acceptance and some operator capabilities remain open.";
+  "Native workflows are what Elsa 4.0 runs. The other models are limited or planned, as marked. Broader acceptance and some operator capabilities remain open.";
 export const ELSA4_PUBLICATION_DESCRIPTION =
   "Design owns drafts, versions, validation, and layouts. Publishing produces an executable artifact; Runtime executes that artifact without loading its authoring history. A running execution stays pinned to its published artifact, while recorded diagnostics remain separate from continuation state.";
 export const ELSA4_FOUNDATION_SOURCE_URL = "https://github.com/elsa-workflows/elsa-foundation";
