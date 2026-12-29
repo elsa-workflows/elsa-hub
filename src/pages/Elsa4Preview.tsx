@@ -9,6 +9,7 @@ import {
   ELSA4_FIELD_GUIDE_DESCRIPTION,
   ELSA4_FIELD_GUIDE_URL,
   ELSA4_FOUNDATION_SOURCE_URL,
+  ELSA4_LAUNCH_URL,
   ELSA4_PREVIEW_DESCRIPTION,
   ELSA4_PREVIEW_DOCS_URL,
   ELSA4_PREVIEW_GUIDES,
@@ -63,6 +64,12 @@ export default function Elsa4Preview() {
               </p>
               <div className="flex flex-wrap gap-3">
                 <Button size="lg" className="gap-2" asChild>
+                  <a href={ELSA4_LAUNCH_URL} target="_blank" rel="noopener noreferrer">
+                    Discover Elsa 4
+                    <ArrowUpRight className="h-4 w-4" />
+                  </a>
+                </Button>
+                <Button size="lg" variant="outline" className="gap-2" asChild>
                   <a href={ELSA4_FIELD_GUIDE_URL} target="_blank" rel="noopener noreferrer">
                     <BookOpen className="h-4 w-4" />
                     Explore the field guide
