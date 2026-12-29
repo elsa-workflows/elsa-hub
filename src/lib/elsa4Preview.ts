@@ -15,7 +15,8 @@ export const ELSA4_PREVIEW_INTRO =
   "A modular, open-source .NET foundation for designing and running workflows. Explore the architecture, see what is in the preview, and try a documented local workflow. Elsa 3 remains the choice for existing supported production applications.";
 
 export const ELSA4_PREVIEW_DOCS_URL = "https://v4.elsaworkflows.io/";
-export const ELSA4_FIELD_GUIDE_URL = "https://elsafoundation.dev/";
+export const ELSA4_LAUNCH_URL = "https://elsafoundation.dev/";
+export const ELSA4_FIELD_GUIDE_URL = "https://elsafoundation.dev/guide";
 export const ELSA4_FIELD_GUIDE_DESCRIPTION =
   "Explore the illustrated architecture overview, interactive kernel study, and field notes. The guide distinguishes implemented preview capabilities from work in progress and proposed directions; the kernel study describes the design as reviewed in November 2026.";
 export const ELSA4_ARCHITECTURE_PILLARS = [
@@ -167,6 +168,7 @@ export function buildElsa4PreviewBody(): string {
   <section>
     <h2>Elsa 4 illustrated field guide</h2>
     <p>${escapeHtml(ELSA4_FIELD_GUIDE_DESCRIPTION)}</p>
+    <a href="${escapeHtml(ELSA4_LAUNCH_URL)}" target="_blank" rel="noopener noreferrer">Discover Elsa 4</a>
     <a href="${escapeHtml(ELSA4_FIELD_GUIDE_URL)}" target="_blank" rel="noopener noreferrer">Explore the field guide</a>
   </section>
   <section>
