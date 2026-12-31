@@ -183,7 +183,7 @@ export default function ElsaStudio() {
             {/* Prerequisites */}
             <PrerequisitesBox
               items={[
-                ".NET 8.0 SDK or later",
+                ".NET 9.0 SDK or later",
                 "IDE (Visual Studio, Rider, or VS Code)",
                 "Running Elsa Server instance",
               ]}

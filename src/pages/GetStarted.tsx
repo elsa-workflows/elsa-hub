@@ -155,14 +155,13 @@ export default function GetStarted() {
               <Badge variant="secondary" className="font-mono">{ELSA_RELEASE_DATE}</Badge>
             </div>
             <p className="text-muted-foreground mb-5">
-              Elsa {ELSA_VERSION} is a patch release on top of 3.11.0. It fixes the combined
-              Server + Studio Docker image, which serves Elsa Studio again. The 3.11 line includes
-              all fixes from 3.10.1, 3.10.2 and 3.10.3, and adds Elsa Studio for React (Preview),
-              BPMN authoring (save and create BPMN XML, import analysis, BPMN designers in Studio),
-              and lighter multi-tenant hosts. Core, Studio and Extensions packages are published
+              Elsa {ELSA_VERSION} is a minor release on top of 3.11.1. It adds Rebus as an option
+              for distributed workflow dispatch, drops .NET 8, adds collection and dictionary
+              activity inputs, and fixes a broad set of runtime, tenancy, HTTP and Studio issues.
+              The combined Server + Studio Docker image is built from the Server + Studio host
+              again, as in 3.11.1. Core, Studio and Extensions packages are published
               together as {ELSA_VERSION} from the elsa-core repository, so upgrade the Elsa.*
-              packages you use together. If you are on 3.10.3 or 3.11.0, there are no new database
-              migrations in this release.{" "}
+              packages you use together, and read the upgrade notes before you move.{" "}
               <code className="font-mono">Elsa.Templates</code> stays at {ELSA_TEMPLATES_VERSION}.
               The legacy <code className="font-mono">Elsa.Secrets.Api</code>,{" "}
               <code className="font-mono">Elsa.Secrets.Core</code>,{" "}
@@ -196,9 +195,73 @@ export default function GetStarted() {
                 before upgrading.
               </li>
               <li>
-                <strong className="text-foreground">MySQL needs .NET 8 or .NET 9 for now.</strong> The
-                five MySQL Entity Framework Core packages don't target .NET 10 yet, because their MySQL
-                provider doesn't support it (a known issue in the 3.11 release notes).
+                <strong className="text-foreground">.NET 8 is no longer supported.</strong> 3.12
+                packages target .NET 9 and .NET 10. If you are on .NET 8, stay on 3.11.x: that line
+                gets bug and security fixes until 3.13 ships, then security-only fixes for 3 more
+                months.
+              </li>
+              <li>
+                <strong className="text-foreground">MySQL needs .NET 9.</strong> The MySQL Entity
+                Framework Core providers ship for .NET 9 only until their MySQL provider supports
+                .NET 10. A .NET 10 project that references them fails to restore.
+              </li>
+            </ul>
+            <h3 className="font-semibold mb-2 text-sm">If you are already on 3.11.x</h3>
+            <ul className="text-sm text-muted-foreground list-disc pl-5 space-y-1.5 mb-5">
+              <li>
+                <strong className="text-foreground">Scripts see read-only HTTP requests and DataSets.</strong>{" "}
+                By default, JavaScript and Liquid expressions get a read-only view of{" "}
+                <code className="font-mono">HttpRequest</code>, and JavaScript expressions get a
+                read-only view of <code className="font-mono">DataSet</code>. Credential headers,
+                cookies, claims, <code className="font-mono">Body</code>,{" "}
+                <code className="font-mono">Form</code> and <code className="font-mono">Response</code>{" "}
+                are left out of the request view. Use <code className="font-mono">ParsedContent</code>{" "}
+                and <code className="font-mono">Files</code> for the request body and uploads, and{" "}
+                <code className="font-mono">WriteHttpResponse</code> to write a response. C# activity
+                code and C# or Python scripts are unchanged. To get the live objects back, set{" "}
+                <code className="font-mono">AllowLiveHttpRequestAccess = true</code> (JavaScript or
+                Liquid) and <code className="font-mono">AllowLiveDataSetAccess = true</code> (JavaScript).
+                The bundled server hosts also read{" "}
+                <code className="font-mono">JavaScript:AllowLiveHttpRequestAccess</code>,{" "}
+                <code className="font-mono">JavaScript:AllowLiveDataSetAccess</code> and, where Liquid
+                is enabled, <code className="font-mono">Liquid:AllowLiveHttpRequestAccess</code>.
+              </li>
+              <li>
+                <strong className="text-foreground">Messaging on multi-tenant hosts.</strong> With
+                multitenancy enabled, MQTT, Azure Service Bus, Kafka and Rebus deliver each message as
+                the tenant that owns it. Hosts without tenancy need no changes. For MQTT, map each
+                topic filter to its tenant in <code className="font-mono">MqttOptions.TopicTenantMappings</code>{" "}
+                before upgrading, including an entry with <code className="font-mono">""</code> for the
+                default tenant; messages on unmapped topics are dropped by default. For Azure Service
+                Bus, give each tenant its own queue or subscription. For Kafka, a named tenant's
+                bookmarks resume only when the message carries the matching tenant header.
+              </li>
+              <li>
+                <strong className="text-foreground">Rebus for distributed dispatch.</strong> Rebus is
+                the distributed dispatch option for 3.12, with RabbitMQ and Azure Service Bus
+                transports. The MassTransit 8 extension stays available under its current package IDs,
+                but MassTransit v9 is not supported with 3.12. If you switch from MassTransit to Rebus,
+                drain the MassTransit queues first, and don't run MassTransit and Rebus nodes against
+                the same dispatch queues at the same time.
+              </li>
+              <li>
+                <strong className="text-foreground">Tenant on saved workflow state.</strong>{" "}
+                <code className="font-mono">WorkflowState</code> now stores the owning tenant. Instances
+                on a named (non-default) tenant that are in the middle of an admission checkpoint
+                during the upgrade fail the next admission check and must be re-run.{" "}
+                <code className="font-mono">RunWorkflowOptions.TenantId</code> is removed.
+              </li>
+              <li>
+                <strong className="text-foreground">Custom shells in the modular server.</strong> Custom
+                shells in <code className="font-mono">Elsa.ModularServer.Web</code> no longer get
+                external authentication by default; enable it explicitly if a custom shell needs it. A
+                custom shell that enables external authentication now needs a valid{" "}
+                <code className="font-mono">Identity:SigningKey</code>.
+              </li>
+              <li>
+                <strong className="text-foreground">Custom expired-secret cleanup.</strong> A custom{" "}
+                <code className="font-mono">IExpiredSecretsUpdater</code> is now called once per cycle
+                instead of once per tenant, and must scan all tenants itself.
               </li>
             </ul>
             <h3 className="font-semibold mb-2 text-sm">If you are already on 3.11.0</h3>
@@ -208,7 +271,7 @@ export default function GetStarted() {
                 <code className="font-mono">elsa-server-and-studio-v3:3.10.3</code> or switched to the
                 separate <code className="font-mono">elsa-server-v3</code> and{" "}
                 <code className="font-mono">elsa-studio-v3</code> images because of the 3.11.0 known
-                issue, you can move to <code className="font-mono">elsa-server-and-studio-v3:3.11.1</code>.
+                issue, you can move to <code className="font-mono">elsa-server-and-studio-v3:{ELSA_VERSION}</code>.
                 Studio is served at <code className="font-mono">/</code>, and{" "}
                 <code className="font-mono">/health/live</code> and{" "}
                 <code className="font-mono">/health/ready</code> respond as in 3.10.3. Use the same
@@ -263,7 +326,7 @@ export default function GetStarted() {
               <li>
                 <strong className="text-foreground">Combined Docker image:</strong> skip{" "}
                 <code className="font-mono">elsaworkflows/elsa-server-and-studio-v3:3.11.0</code>, which
-                doesn't include Elsa Studio. Use 3.11.1.
+                doesn't include Elsa Studio. Use {ELSA_VERSION}.
               </li>
             </ul>
             <h3 className="font-semibold mb-2 text-sm">If you are already on 3.10.1 or 3.10.2</h3>
