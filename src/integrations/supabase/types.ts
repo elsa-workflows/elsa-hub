@@ -1903,6 +1903,40 @@ export type Database = {
           },
         ]
       }
+      review_request_dispatches: {
+        Row: {
+          comment_id: number | null
+          comment_url: string | null
+          created_at: string
+          delivery_id: string | null
+          head_sha: string
+          pr_number: number
+          repo: string
+          sender: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          comment_id?: number | null
+          comment_url?: string | null
+          created_at?: string
+          delivery_id?: string | null
+          head_sha: string
+          pr_number: number
+          repo: string
+          sender?: string | null
+        }
+        Update: {
+          comment_id?: number | null
+          comment_url?: string | null
+          created_at?: string
+          delivery_id?: string | null
+          head_sha?: string
+          pr_number?: number
+          repo?: string
+          sender?: string | null
+        }
+        Relationships: []
+      }
       roadmap_snapshots: {
         Row: {
           created_at: string
