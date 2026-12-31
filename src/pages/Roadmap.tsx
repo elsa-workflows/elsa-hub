@@ -286,7 +286,8 @@ export default function Roadmap() {
                   )}{" "}
                   Since 3.9.0, permissions use a <code className="font-mono">resource:verb</code>{" "}
                   model and Core includes User Tasks and BPMN modules. The 3.11 line adds Elsa Studio
-                  for React (Preview), BPMN authoring and lighter multi-tenant hosts.
+                  for React (Preview), BPMN authoring and lighter multi-tenant hosts. 3.12.0
+                  adds Rebus for distributed dispatch and drops .NET 8.
                 </p>
                 <p className="text-sm text-muted-foreground mb-4">
                   The broader goals in that track — incident timelines, dropped-event counters, and
