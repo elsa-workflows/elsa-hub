@@ -90,6 +90,12 @@ export default function Elsa4Preview() {
                     <ArrowUpRight className="h-4 w-4" />
                   </a>
                 </Button>
+                <Button size="lg" variant="outline" className="gap-2" asChild>
+                  <a href="https://elsa-playground.sfmskywalker.chatgpt.site/" target="_blank" rel="noopener noreferrer">
+                    Try ElsaScript
+                    <ArrowUpRight className="h-4 w-4" />
+                  </a>
+                </Button>
               </div>
             </div>
           </div>

@@ -164,7 +164,8 @@ export function buildElsa4PreviewBody(): string {
   <h1>${escapeHtml(ELSA4_PREVIEW_H1)}</h1>
   <p>${escapeHtml(ELSA4_PREVIEW_INTRO)}</p>
   <p><a href="${escapeHtml(ELSA4_PREVIEW_DOCS_URL)}" target="_blank" rel="noopener noreferrer">Read the Elsa 4 preview docs</a>
-  <a href="${escapeHtml(ELSA4_FOUNDATION_SOURCE_URL)}" target="_blank" rel="noopener noreferrer">View Foundation source</a></p>
+  <a href="${escapeHtml(ELSA4_FOUNDATION_SOURCE_URL)}" target="_blank" rel="noopener noreferrer">View Foundation source</a>
+  <a href="https://elsa-playground.sfmskywalker.chatgpt.site/" target="_blank" rel="noopener noreferrer">Try ElsaScript</a></p>
   <section>
     <h2>Elsa 4 illustrated field guide</h2>
     <p>${escapeHtml(ELSA4_FIELD_GUIDE_DESCRIPTION)}</p>
