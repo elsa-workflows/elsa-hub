@@ -155,11 +155,15 @@ export default function GetStarted() {
               <Badge variant="secondary" className="font-mono">{ELSA_RELEASE_DATE}</Badge>
             </div>
             <p className="text-muted-foreground mb-5">
-              Elsa {ELSA_VERSION} is a minor release on top of 3.11.1. It adds Rebus as an option
-              for distributed workflow dispatch, drops .NET 8, adds collection and dictionary
-              activity inputs, and fixes a broad set of runtime, tenancy, HTTP and Studio issues.
-              The combined Server + Studio Docker image is built from the Server + Studio host
-              again, as in 3.11.1. Core, Studio and Extensions packages are published
+              Elsa {ELSA_VERSION} is a patch release on top of 3.12.0. It changes how external
+              identity provider connections are managed on multi-tenant hosts and fixes Liquid
+              expressions that read <code className="font-mono">DataSet</code> and{" "}
+              <code className="font-mono">DataTable</code> values.{" "}
+              <a href="https://github.com/elsa-workflows/elsa-core/releases/tag/3.12.0" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-4">Elsa 3.12.0</a>{" "}
+              added Rebus as an option for distributed workflow dispatch, dropped .NET 8, added
+              collection and dictionary activity inputs, and fixed a broad set of runtime, tenancy,
+              HTTP and Studio issues. Since 3.12.0, the combined Server + Studio Docker image is built
+              from the Server + Studio host again, as in 3.11.1. Core, Studio and Extensions packages are published
               together as {ELSA_VERSION} from the elsa-core repository, so upgrade the Elsa.*
               packages you use together, and read the upgrade notes before you move.{" "}
               <code className="font-mono">Elsa.Templates</code> stays at {ELSA_TEMPLATES_VERSION}.
@@ -206,8 +210,38 @@ export default function GetStarted() {
                 .NET 10. A .NET 10 project that references them fails to restore.
               </li>
             </ul>
-            <h3 className="font-semibold mb-2 text-sm">If you are already on 3.11.x</h3>
+            <h3 className="font-semibold mb-2 text-sm">If you are already on 3.12.0</h3>
             <ul className="text-sm text-muted-foreground list-disc pl-5 space-y-1.5 mb-5">
+              <li>
+                <strong className="text-foreground">External identity provider connections on multi-tenant hosts.</strong>{" "}
+                Since 3.12.1, managing external identity provider connections on multi-tenant hosts
+                requires host authority. To keep a specific tenant's administrators able to manage
+                them, add that tenant's id to{" "}
+                <code className="font-mono">ExternalAuthenticationOptions.HostAdministratorTenantIds</code>{" "}
+                (use <code className="font-mono">""</code> for the default tenant). Single-tenant hosts
+                are unchanged.
+              </li>
+              <li>
+                <strong className="text-foreground">Stricter host authority check.</strong>{" "}
+                Since 3.12.1, <code className="font-mono">TenantAdministration.HasHostAuthority</code>{" "}
+                no longer treats a principal as host if any of its authenticated identities is bound
+                to a tenant. This affects tenant-administration endpoints for principals that carry
+                more than one identity.
+              </li>
+              <li>
+                <strong className="text-foreground">New <code className="font-mono">Elsa.Common.Multitenancy.ITenancyStatus</code> interface.</strong>{" "}
+                Added in 3.12.1, it reports whether tenancy is enabled.{" "}
+                <code className="font-mono">TryAddTenancyStatus()</code> on{" "}
+                <code className="font-mono">IServiceCollection</code> registers the default
+                implementation; hosts that already use the Tenants feature get it automatically, and a
+                custom implementation can be registered before it.
+              </li>
+            </ul>
+            <h3 className="font-semibold mb-2 text-sm">If you are upgrading from 3.11.x or earlier</h3>
+            <ul className="text-sm text-muted-foreground list-disc pl-5 space-y-1.5 mb-5">
+              <li>
+                Also read the 3.12.1 changes listed above under "If you are already on 3.12.0".
+              </li>
               <li>
                 <strong className="text-foreground">Scripts see read-only HTTP requests and DataSets.</strong>{" "}
                 By default, JavaScript and Liquid expressions get a read-only view of{" "}
